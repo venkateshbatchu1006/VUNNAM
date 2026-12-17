@@ -1,0 +1,50 @@
+:root{
+  --ink:#203257;
+  --navy:#15336f;
+  --teal:#1655b8;
+  --mint:#e8f1ff;
+  --line:#d9e3f1;
+  --muted:#70809b;
+  --paper:#f7f9fd;
+}
+body{color:var(--ink);background:#fff}
+.brand-mark{width:46px;height:46px;background:transparent;border-radius:0;overflow:visible}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #172a4a22)}
+.brand b{color:#19366f}
+.brand small{color:#4a6084}
+.main-nav>a:hover,.text-link,.quick-directions,.contact-lines>a{color:#1555b8}
+.button{background:#1555b8}
+.button:hover{background:#103f92}
+.button-light{background:#fff;color:#15336f}
+.button-outline{color:#1555b8;border-color:#aac3e8}
+.hero-shade{background:linear-gradient(90deg,rgba(13,38,91,.76) 0%,rgba(13,38,91,.48) 43%,rgba(13,38,91,.04) 100%),linear-gradient(0deg,rgba(13,38,91,.24),transparent 30%)}
+.hero-kicker{color:#ffe2ae}
+.hero-kicker span{background:#ffb31c}
+.hero h1 em{color:#ffd05c}
+.quick-strip,.departments-section,.testimonial-section{background:linear-gradient(120deg,#fff8e9 0%,#f2f7ff 72%,#eef8f0 100%)}
+.quick-icon,.department-icon{background:#fff0d4;color:#1555b8}
+.department-card:hover{background:#fffaf0}
+.department-grid{gap:16px;background:transparent;border:0}
+.department-card{min-height:230px;padding:26px 24px;border:1px solid #dfe7f3;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 8px 22px #19366f0b;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,background .22s ease}
+.department-card::before{content:"";position:absolute;top:0;left:24px;width:38px;height:3px;border-radius:0 0 4px 4px;background:linear-gradient(90deg,#1555b8,#70a6ed)}
+.department-card:hover{transform:translateY(-5px);border-color:#b9ccec;background:#fff;box-shadow:0 16px 30px #19366f18}
+.department-icon{width:48px;height:48px;border-radius:14px;background:linear-gradient(145deg,#edf4ff,#dceaff);box-shadow:inset 0 0 0 1px #d6e5fb}
+.department-number{top:25px;right:22px;padding:5px 9px;border-radius:20px;background:#f1f5fb;color:#657b9f;font-size:10px;font-weight:700;letter-spacing:.08em}
+.department-card h3{margin:21px 0 9px;font-size:17px}
+.department-card p{max-width:235px;font-size:12px;line-height:1.7}
+.department-card>button{right:18px;bottom:17px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#edf4ff;color:#1555b8;transition:background .2s ease,color .2s ease,transform .2s ease}
+.department-card:hover>button{background:#1555b8;color:#fff;transform:translate(2px,-2px)}
+@media(max-width:1000px){.department-grid{gap:14px}}
+@media(max-width:520px){.department-grid{grid-template-columns:1fr}.department-card{min-height:205px}}
+.care-band{background:#132f66}
+.care-band-image{background-image:linear-gradient(90deg,#112f70aa,#112f7040),url('https://images.unsplash.com/photo-1538108149393-fbbd81895907?auto=format&fit=crop&w=1200&q=80')}
+.care-band-stats{color:#b4d7ff}
+.site-footer{background:#102750}
+.footer-main h3{color:#ffc044}
+.footer-bottom{border-color:#ffffff2b}
+.whatsapp-float{background:#118748}
+.photo-note{color:#1555b8}
+.modal-backdrop{background:#102750ad}
+.success-icon{color:#168b4d;background:#e6f4e9}
+.reference-box strong{color:#1555b8}
+@media(max-width:720px){.hero-content{width:100%;min-width:0}.hero h1{font-size:44px}}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <radialGradient id="disc" cx="0" cy="0" r="1" gradientTransform="matrix(280 300 -300 280 170 120)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF51A"/>
+      <stop offset=".62" stop-color="#FFB000"/>
+      <stop offset="1" stop-color="#FF7800"/>
+    </radialGradient>
+    <linearGradient id="red" x1="125" x2="270" y1="135" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F21763"/>
+      <stop offset="1" stop-color="#E60018"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="330" x2="250" y1="122" y2="420" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1976EF"/>
+      <stop offset="1" stop-color="#082E9C"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="0" cy="0" r="1" gradientTransform="matrix(42 46 -46 42 286 174)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#72D9FF"/>
+      <stop offset=".42" stop-color="#0878EB"/>
+      <stop offset="1" stop-color="#0736B5"/>
+    </radialGradient>
+    <filter id="shadow" width="1.16" height="1.16" x="-.08" y="-.06" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <circle cx="256" cy="256" r="237" fill="#000" opacity=".23" filter="url(#shadow)"/>
+  <circle cx="256" cy="256" r="238" fill="#FFF" stroke="#D7D7D7" stroke-width="8"/>
+  <circle cx="256" cy="256" r="223" fill="url(#disc)"/>
+  <path d="M44 279c48-55 114-87 213-112 29-8 54-12 73-12-52 16-105 41-150 72-66 44-106 90-103 127 4 41 59 55 142 44 48-6 101-26 152-53 43-23 75-49 96-75-7 40-48 83-110 116-70 37-154 59-222 56-77-3-122-30-124-77-1-32 12-61 33-86Z" fill="#00A348"/>
+  <path d="M68 285c52-54 119-88 199-111-53 22-103 49-139 78-49 40-76 76-73 105 3 35 46 50 112 47-79 14-137-3-141-47-2-26 13-51 42-72Z" fill="#08B34D"/>
+  <path d="M78 132c44-23 94-32 155-27l91 291h-79l-75-228c-26-8-56-15-92-19Z" fill="url(#red)"/>
+  <path d="M305 120h39l-99 300h-39l99-300Zm55 0h38l-99 300h-38l99-300Zm54 0h38l-99 300h-38l99-300Zm54 0h31L400 420h-38l106-300Z" fill="url(#blue)" stroke="#FFF" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="286" cy="176" r="29" fill="url(#orb)" stroke="#FFF" stroke-width="5"/>
+</svg>

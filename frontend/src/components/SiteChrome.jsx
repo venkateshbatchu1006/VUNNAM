@@ -1,0 +1,73 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { contact } from '../data.js';
+
+const links = [
+  ['About', '#about'],
+  ['Departments', '#departments'],
+  ['Doctors', '#doctors'],
+  ['Facilities', '#facilities'],
+  ['Patient Stories', '#patient-stories'],
+  ['Contact', '#contact'],
+];
+
+export function Header({ onBook }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <header className="site-header">
+      <Link className="brand" to="/" aria-label="Vunnam Hospitals home" onClick={() => setOpen(false)}>
+        <span className="brand-mark"><img src="/vunnam-hospitals-logo.svg" alt="Vunnam Hospitals logo" /></span>
+        <span><b>Vunnam</b><small>HOSPITALS</small></span>
+      </Link>
+
+      <button className="menu-toggle" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
+        {open ? <X /> : <Menu />}
+      </button>
+
+      <nav className={open ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
+        {links.map(([label, href]) => (
+          <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>
+        ))}
+        <button className="button button-small" onClick={() => { setOpen(false); onBook(); }}>
+          Request an appointment <ArrowUpRight size={16} />
+        </button>
+      </nav>
+    </header>
+  );
+}
+
+export function Footer() {
+  return (
+    <footer className="site-footer">
+      <div className="footer-main">
+        <div>
+          <Link className="brand brand-inverse" to="/">
+            <span className="brand-mark"><img src="/vunnam-hospitals-logo.svg" alt="Vunnam Hospitals logo" /></span>
+            <span><b>Vunnam</b><small>HOSPITALS</small></span>
+          </Link>
+          <p>Thoughtful healthcare for Piduguralla and surrounding communities.</p>
+        </div>
+        <div>
+          <h3>Explore</h3>
+          <a href="#about">About us</a>
+          <a href="#departments">Departments</a>
+          <a href="#doctors">Doctors</a>
+          <a href="#patient-stories">Patient Stories</a>
+        </div>
+        <div>
+          <h3>Contact</h3>
+          <span>Piduguralla, Andhra Pradesh</span>
+          {contact.phone && <a href={`tel:${contact.phone}`}>{contact.phone}</a>}
+          {contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}
+        </div>
+      </div>
+      <div className="footer-bottom">
+        <span>© {new Date().getFullYear()} Vunnam Hospitals</span>
+        <Link to="/admin">Staff login</Link>
+        <span>Information is subject to verification by hospital management.</span>
+      </div>
+    </footer>
+  );
+}

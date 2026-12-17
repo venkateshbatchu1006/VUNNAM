@@ -1,0 +1,9 @@
+node_modules/
+frontend/dist/
+frontend/.env
+backend/.env
+backend/uploads/
+backend/data/*.csv
+backend/data/*.tmp
+backend/data/*.xlsx
+*.log
