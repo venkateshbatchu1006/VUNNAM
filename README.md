@@ -1,4 +1,4 @@
-# Vunnam Hospitals
+# VUNNAM HOSPITAL – PIDUGURALLA
 
 ## Run locally
 
@@ -37,14 +37,15 @@ Set `VITE_API_URL` to the API origin in the frontend host before its production 
 
 ## Search visibility
 
-The homepage metadata, social-sharing tags, hospital structured data, and canonical URL are included in the frontend build. The Vite build also creates `sitemap.xml` and adds its absolute URL to `robots.txt` when it can resolve the production origin from `VITE_SITE_URL` or Vercel's `VERCEL_PROJECT_PRODUCTION_URL`. In Vercel, enable system environment variables or set `VITE_SITE_URL` to the exact HTTPS production domain. Without a domain, local builds intentionally omit the sitemap rather than publish an invented URL. The public `robots.txt` allows crawling; the staff and not-found pages set `noindex`.
+The official production URL is `https://vunnam-hospital-piduguralla.vercel.app/`. The build emits that canonical URL, Open Graph/Twitter URLs, Hospital JSON-LD, `sitemap.xml`, and the matching sitemap directive in `robots.txt`. Set `VITE_SITE_URL` in the Vercel project to `https://vunnam-hospital-piduguralla.vercel.app`; if a stale environment value or Vercel system domain differs, the build warns and keeps the official URL. The sitemap lists the homepage only because the public site is a single page with in-page sections. The staff and not-found pages are `noindex`; robots allows the staff route to be crawled so search engines can see its noindex directive.
 
-The header/footer branding and metadata use “VUNNAM HOSPITAL – PIDUGURALLA”. Structured data only includes the available locality, state, map coordinates, and configured phone/email; add a street address or opening hours only after hospital management verifies them.
+The header, footer, homepage metadata, and visible content use “VUNNAM HOSPITAL – PIDUGURALLA”. Structured data includes the available locality, state, map coordinates, and configured phone/email; no street address or opening hours are supplied. A comment in `frontend/index.html` marks where to insert the exact Google Search Console verification meta tag after Google provides it. Do not publish a placeholder token.
 
-After the production domain is live:
+After deploying the current build to the production domain:
 
-1. Add the exact HTTPS site URL as a URL-prefix property in [Google Search Console](https://search.google.com/search-console), or add the domain property if you control its DNS.
+1. Add `https://vunnam-hospital-piduguralla.vercel.app/` as a URL-prefix property in [Google Search Console](https://search.google.com/search-console), or add the domain property if you control its DNS.
 2. Verify ownership with the Search Console HTML tag/file or a DNS TXT record. Keep verification tokens private; do not commit them.
-3. Open **Sitemaps** and submit `https://<your-production-domain>/sitemap.xml`.
-4. Use **URL inspection** for the homepage and select **Request indexing**.
-5. Recheck URL inspection and the **Pages** and **Sitemaps** reports for crawl/index status. A submitted sitemap or indexing request does not guarantee indexing or ranking.
+3. If using the HTML tag method, add Google's exact `google-site-verification` meta tag at the documented location in `frontend/index.html`, deploy, and complete verification.
+4. Open **Sitemaps** and submit `https://vunnam-hospital-piduguralla.vercel.app/sitemap.xml`.
+5. Use **URL inspection** for the homepage and select **Request indexing**.
+6. Recheck URL inspection and the **Pages** and **Sitemaps** reports for crawl/index status. A submitted sitemap or indexing request does not guarantee indexing or ranking.

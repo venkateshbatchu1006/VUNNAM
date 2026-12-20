@@ -67,7 +67,7 @@ export function Footer() {
         </div>
       </div>
       <div className="footer-bottom">
-        <span>© {new Date().getFullYear()} Vunnam Hospitals</span>
+        <span>© {new Date().getFullYear()} VUNNAM HOSPITAL – PIDUGURALLA</span>
         <Link to="/admin">Staff login</Link>
         <span>Information is subject to verification by hospital management.</span>
       </div>

@@ -18,6 +18,8 @@ export default function Seo({ title, description, noIndex = false }) {
     setMeta('meta[name="robots"]', 'name', 'robots', noIndex ? 'noindex, nofollow' : 'index, follow');
     setMeta('meta[property="og:title"]', 'property', 'og:title', title);
     setMeta('meta[property="og:description"]', 'property', 'og:description', description);
+    setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', title);
+    setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', description);
     if (noIndex) {
       document.head.querySelector('link[rel="canonical"]')?.remove();
       return;
@@ -32,6 +34,8 @@ export default function Seo({ title, description, noIndex = false }) {
     canonical.href = `${siteUrl}/`;
     setMeta('meta[property="og:url"]', 'property', 'og:url', canonical.href);
     setMeta('meta[property="og:image"]', 'property', 'og:image', `${siteUrl}/hospital-building.jpg`);
+    setMeta('meta[name="twitter:url"]', 'name', 'twitter:url', canonical.href);
+    setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', `${siteUrl}/hospital-building.jpg`);
   }, [title, description, noIndex]);
 
   return null;

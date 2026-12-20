@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://vunnam-hospital-piduguralla.vercel.app/sitemap.xml

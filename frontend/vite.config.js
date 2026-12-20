@@ -5,12 +5,21 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const frontendDirectory = path.dirname(fileURLToPath(import.meta.url));
+const officialSiteUrl = 'https://vunnam-hospital-piduguralla.vercel.app';
 
 function normalizeSiteUrl(value) {
   if (!value) return '';
   const url = new URL(value.includes('://') ? value : `https://${value}`);
   if (url.protocol !== 'https:') throw new Error('VITE_SITE_URL must use HTTPS.');
   return url.origin;
+}
+
+function resolveSiteUrl(value) {
+  const configuredSiteUrl = normalizeSiteUrl(value);
+  if (configuredSiteUrl && configuredSiteUrl !== officialSiteUrl) {
+    console.warn(`Ignoring configured site URL ${configuredSiteUrl}; using the official URL ${officialSiteUrl}.`);
+  }
+  return officialSiteUrl;
 }
 
 function seoFilesPlugin(siteUrl, hospitalData) {
@@ -43,12 +52,6 @@ function seoFilesPlugin(siteUrl, hospitalData) {
         ...(siteUrl ? { url: `${siteUrl}/` } : {}),
       };
       const tags = [
-        ...(siteUrl ? [
-          `<link rel="canonical" href="${siteUrl}/" />`,
-          `<meta property="og:url" content="${siteUrl}/" />`,
-          `<meta property="og:image" content="${siteUrl}/hospital-building.jpg" />`,
-          '<meta property="og:image:alt" content="Vunnam Hospital in Piduguralla" />',
-        ] : []),
         `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, '\\u003c')}</script>`,
       ];
       return html.replace('</head>', `    ${tags.join('\n    ')}\n  </head>`);
@@ -71,7 +74,7 @@ function seoFilesPlugin(siteUrl, hospitalData) {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, frontendDirectory, 'VITE_');
-  const siteUrl = normalizeSiteUrl(env.VITE_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || '');
+  const siteUrl = resolveSiteUrl(env.VITE_SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || '');
   const hospitalData = {
     phone: env.VITE_HOSPITAL_PHONE || '',
     email: env.VITE_HOSPITAL_EMAIL || '',

@@ -8,7 +8,7 @@ import { contact, demoDoctors, departments as fallbackDepartments } from '../dat
 import '../patient-stories.css';
 import '../op-slip.css';
 
-const heroImage = "url('/hospital-building.jpg'), url('https://images.unsplash.com/photo-1587351021759-3e566b6af7cc?auto=format&fit=crop&w=2000&q=85')";
+const heroImage = "url('/hospital-building.jpg')";
 const patientStories = [
   {
     name: 'Ch.Venkatesh',
@@ -111,7 +111,7 @@ function DigitalOPSlip({ appointment, onClose }) {
       context.strokeRect(12, 12, 676, 506);
       context.fillStyle = '#1555b8';
       context.font = '700 11px Arial, sans-serif';
-      context.fillText('VUNNAM HOSPITALS', 36, 40);
+      context.fillText('VUNNAM HOSPITAL', 36, 40);
       context.fillStyle = '#15336f';
       context.font = '700 24px Arial, sans-serif';
       context.fillText('Digital OP Token Slip', 36, 72);
@@ -190,7 +190,7 @@ function DigitalOPSlip({ appointment, onClose }) {
   return <div className="op-slip-content">
     <article className="op-token-slip" ref={slipRef}>
       <header className="op-slip-header">
-        <div><p className="eyebrow">Vunnam Hospitals</p><h2 id="booking-title">Digital OP Token Slip</h2></div>
+        <div><p className="eyebrow">VUNNAM HOSPITAL</p><h2 id="booking-title">Digital OP Token Slip</h2></div>
         <span className="op-slip-status">Request pending</span>
       </header>
       <div className="op-slip-token">
@@ -253,16 +253,16 @@ export default function Home({ bookingOpen, setBookingOpen }) {
     catch (err) { setContactStatus(err.message); }
   }
   return <main>
-    <Seo title="VUNNAM HOSPITAL – PIDUGURALLA" description="Vunnam Hospital in Piduguralla, Andhra Pradesh. Explore hospital departments, doctor information, directions, and request an appointment." />
+    <Seo title="VUNNAM HOSPITAL – PIDUGURALLA | Official Website" description="Welcome to VUNNAM HOSPITAL, Piduguralla. Visit our official website for hospital information, available facilities, departments, contact details and appointment information." />
     <section className="hero" style={{ '--hero-image': heroImage }}>
       <div className="hero-shade" />
       <motion.div className="hero-content" initial={false} animate={{ opacity: 1, y: 0 }}>
-        <p className="hero-kicker"><span /> CARE, CLOSER TO HOME</p>
+        <p className="hero-kicker"><span /> VUNNAM HOSPITAL · PIDUGURALLA</p>
         <h1>Your health,<br /><em>our priority.</em></h1>
         <p className="hero-copy">Compassionate care. Thoughtful attention. A healthier tomorrow for every family.</p>
         <div className="hero-actions"><button className="button button-light" onClick={() => setBookingOpen(true)}>Request an appointment <ArrowRight size={18} /></button>{contact.phone && <a className="hero-call" href={`tel:${contact.phone}`}><span><Phone size={17} /></span> Emergency call <b>{contact.phone}</b></a>}</div>
       </motion.div>
-      <div className="hero-caption"><MapPin size={15} /> Piduguralla, Andhra Pradesh <span>{hospitalPhotoAvailable ? 'Vunnam Hospitals' : 'Representative image'}</span><span>01 — 04</span></div>
+      <div className="hero-caption"><MapPin size={15} /> Piduguralla, Andhra Pradesh <span>{hospitalPhotoAvailable ? 'VUNNAM HOSPITAL' : 'Representative image'}</span><span>01 — 04</span></div>
       <a className="hero-scroll" href="#about" aria-label="Scroll to about section"><ArrowDown size={18} /></a>
     </section>
 
@@ -275,7 +275,7 @@ export default function Home({ bookingOpen, setBookingOpen }) {
 
     <section className="intro-section section-wrap">
       <div className="intro-label"><span className="section-index">01</span><span>ABOUT VUNNAM</span></div>
-      <div className="intro-copy" id="about"><p className="eyebrow">Healthcare with a human touch</p><h2>Care that begins<br />with <em>listening.</em></h2><p>Vunnam Hospitals serves Piduguralla and nearby communities. We are building a place where patients and families can find attentive support and clear guidance through their care journey.</p><p className="draft-note"><ShieldCheck size={15} /> Draft introduction — hospital management review required.</p><a className="text-link" href="#contact">Get in touch <ArrowRight size={16} /></a></div>
+      <div className="intro-copy" id="about"><p className="eyebrow">Healthcare with a human touch</p><h2>Care that begins<br />with <em>listening.</em></h2><p>VUNNAM HOSPITAL serves Piduguralla and nearby communities. Visit our official website for hospital information, departments, contact details and appointment information.</p><p className="draft-note"><ShieldCheck size={15} /> Draft introduction — hospital management review required.</p><a className="text-link" href="#contact">Get in touch <ArrowRight size={16} /></a></div>
       <div className="intro-photo"><img src="https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=900&q=80" alt="Healthcare professionals in a consultation" loading="lazy" /><div className="photo-note"><HeartHandshake /><span>Care shaped around<br />people and families</span></div></div>
     </section>
 
@@ -292,7 +292,7 @@ export default function Home({ bookingOpen, setBookingOpen }) {
     <section className="contact-section section-wrap"><div className="contact-intro" id="contact"><p className="eyebrow">We’re ready to listen</p><h2>Start with a<br /><em>conversation.</em></h2><p>Reach out for general enquiries or request an appointment. Appointment requests are not confirmed until the hospital team contacts you.</p><div className="contact-lines">{contact.phone && <a href={`tel:${contact.phone}`}><Phone /> <span><small>PHONE</small>{contact.phone}</span></a>}{contact.email && <a href={`mailto:${contact.email}`}><ArrowUpRight /> <span><small>EMAIL</small>{contact.email}</span></a>}<div><MapPin /><span><small>LOCATION</small>Piduguralla, Andhra Pradesh</span></div></div>{contact.map && <a className="button button-outline" href={contact.map}>Open directions <ArrowUpRight size={17} /></a>}</div>
       <div className="contact-form-wrap"><form className="contact-form" onSubmit={sendContact}><p className="eyebrow">Send a message</p><label>Your name<input name="name" required minLength="2" maxLength="80" autoComplete="name" /></label><label>Phone or email<input name="contact" required maxLength="120" /></label><label>How can we help?<textarea name="message" required minLength="5" maxLength="1000" rows="4" /></label><button className="button" type="submit">Send enquiry <ArrowRight size={17} /></button>{contactStatus && <p className="form-status" role="status">{contactStatus}</p>}</form></div>
     </section>
-    {contact.whatsapp && <a className="whatsapp-float" href={`https://wa.me/${contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label="Message Vunnam Hospitals on WhatsApp">WhatsApp <ArrowUpRight size={16} /></a>}
+    {contact.whatsapp && <a className="whatsapp-float" href={`https://wa.me/${contact.whatsapp.replace(/\D/g, '')}`} target="_blank" rel="noreferrer" aria-label="Message VUNNAM HOSPITAL on WhatsApp">WhatsApp <ArrowUpRight size={16} /></a>}
     <AppointmentDialog open={bookingOpen} onClose={() => setBookingOpen(false)} departments={departments} doctors={doctors} />
   </main>;
 }

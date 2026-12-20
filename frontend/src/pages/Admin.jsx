@@ -104,7 +104,7 @@ export default function Admin() {
   const currentTitle = tabs.find(([key]) => key === tab)?.[1] || 'Administration';
 
   return <><Seo title="Staff administration | VUNNAM HOSPITAL – PIDUGURALLA" description="Private Vunnam Hospital staff administration." noIndex /><main className="admin-page"><div className="admin-shell">
-    <aside className="admin-sidebar"><div><span className="eyebrow">VUNNAM HOSPITALS</span><h2>Care desk</h2></div>
+    <aside className="admin-sidebar"><div><span className="eyebrow">VUNNAM HOSPITAL</span><h2>Care desk</h2></div>
       {tabs.map(([key, label, Icon]) => <button key={key} className={tab === key ? 'admin-tab active' : 'admin-tab'} onClick={() => setTab(key)}><Icon /> {label}</button>)}
       <div className="admin-user"><span>{admin.email}</span><button aria-label="Sign out" onClick={async () => { try { await request('/api/auth/logout', { method: 'POST' }); setAdmin(null); setError(''); } catch (err) { setError(err.message); } }}><LogOut size={17} /></button></div>
     </aside>
