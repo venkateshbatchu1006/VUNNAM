@@ -1,10 +1,11 @@
 {
-  "installCommand": "npm --prefix frontend ci",
+  "installCommand": "npm install && npm --prefix frontend ci",
   "buildCommand": "npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
+  "functions": { "api/index.js": { "maxDuration": 15 } },
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://vunnam-hospital-api-demo.onrender.com/api/:path*" },
-    { "source": "/admin/:path*", "destination": "/" }
+    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

@@ -1,30 +1,7 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { dataStore } from '../storage/excelStore.js';
-
-const departmentData = [
-  ['Orthopedics', 'Assessment and care for bones, joints and movement.'],
-  ['Pediatrics', 'A welcoming care experience for children and families.'],
-  ['Gynaecology', 'Support for women’s health at every stage of life.'],
-  ['Urology', 'Consultation for urinary and related health concerns.'],
-  ['ENT', 'Care for ear, nose and throat concerns.'],
-  ['General Medicine', 'First-line evaluation for everyday health needs.'],
-  ['General Surgery', 'Surgical consultations and care planning.'],
-  ['Critical Care', 'Department information to be confirmed by management.'],
-];
-
-const featuredDoctors = {
-  Orthopedics: [
-    { name: 'Dr. Vunnam Mallikarjun Rao', qualification: 'M.S. Orthopedics', photoUrl: '/doctor-mallikarjun-rao.png' },
-    { name: 'Dr. Lokesh Babu', qualification: 'M.S. Orthopedics', photoUrl: '/doctor-lokesh-babu.png' },
-  ],
-  Gynaecology: [
-    { name: 'Dr. Vunnam Deepika', qualification: 'M.D. Obstetrics & Gynaecology', photoUrl: '/doctor-deepika.png' },
-  ],
-  Pediatrics: [
-    { name: 'Dr. J. Pavan Kumar', qualification: 'M.D. Paediatrics', photoUrl: '/doctor-pavan-kumar.png' },
-  ],
-};
+import { dataStore } from '../storage/index.js';
+import { seedDefaultContent } from './defaultContent.js';
 
 try {
   if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSWORD.length < 12) throw new Error('Set ADMIN_EMAIL and an ADMIN_PASSWORD of at least 12 characters in backend/.env');

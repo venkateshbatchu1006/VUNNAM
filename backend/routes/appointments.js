@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import { requireAdmin } from '../middleware/auth.js';
 import { isValidAge, isValidAppointmentDate, isValidEmail, isValidGender, isValidPhone } from '../utils/appointmentValidation.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/index.js';
 
 const router = Router();
 

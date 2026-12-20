@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/index.js';
 
 const router = Router();
 router.post('/', async (req, res, next) => {

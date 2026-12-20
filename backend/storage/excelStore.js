@@ -5,41 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'csv-parse/sync';
 import * as XLSX from '@e965/xlsx';
+import { schemas } from './schemas.js';
 
-const schemas = {
-  messages: {
-    sheetName: 'Enquiries',
-    fields: ['_id', 'name', 'contact', 'message', 'isRead', 'createdAt', 'updatedAt'],
-    booleans: ['isRead'],
-    unique: [],
-  },
-  appointments: {
-    sheetName: 'Appointments',
-    fields: ['_id', 'reference', 'patientId', 'tokenNumber', 'patientName', 'age', 'gender', 'phone', 'email', 'department', 'doctor', 'date', 'time', 'message', 'status', 'createdAt', 'updatedAt'],
-    booleans: [],
-    numbers: ['age'],
-    optionalFields: ['patientId', 'tokenNumber', 'age', 'gender'],
-    unique: ['reference', 'patientId', 'tokenNumber'],
-  },
-  departments: {
-    sheetName: 'Departments',
-    fields: ['_id', 'name', 'description', 'isActive', 'createdAt', 'updatedAt'],
-    booleans: ['isActive'],
-    unique: ['name'],
-  },
-  doctors: {
-    sheetName: 'Doctors',
-    fields: ['_id', 'name', 'qualification', 'department', 'timings', 'photoUrl', 'isPlaceholder', 'isActive', 'createdAt', 'updatedAt'],
-    booleans: ['isPlaceholder', 'isActive'],
-    unique: [],
-  },
-  admins: {
-    sheetName: 'Admin Accounts',
-    fields: ['_id', 'name', 'email', 'passwordHash', 'role', 'isActive', 'createdAt', 'updatedAt'],
-    booleans: ['isActive'],
-    unique: ['email'],
-  },
-};
 
 const defaultDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
 const dataDirectory = process.env.DATA_DIRECTORY ? path.resolve(process.env.DATA_DIRECTORY) : defaultDirectory;

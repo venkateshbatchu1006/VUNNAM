@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/index.js';
 
 const router = Router();
 router.get('/', async (_req, res, next) => { try { res.json({ departments: await dataStore.findAll('departments', { filter: (item) => item.isActive, sort: (a, b) => a.name.localeCompare(b.name) }) }); } catch (error) { next(error); } });

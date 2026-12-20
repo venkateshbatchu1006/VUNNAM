@@ -95,3 +95,21 @@ After deploying the current build to the production domain:
 4. Open **Sitemaps** and submit `https://vunnam-hospital-piduguralla.vercel.app/sitemap.xml`.
 5. Use **URL inspection** for the homepage and select **Request indexing**.
 6. Recheck URL inspection and the **Pages** and **Sitemaps** reports for crawl/index status. A submitted sitemap or indexing request does not guarantee indexing or ranking.
+## Deploying everything on Vercel with MongoDB Atlas
+
+This is an alternative to the Render setup above and needs only Vercel plus a free MongoDB Atlas cluster. `api/index.js` runs the same Express app as a Vercel Function at `/api/*` on the same domain, so the staff cookie (`HttpOnly`, `SameSite=Strict`, `Secure`) works without changing any cookie settings. `vercel.json` rewrites `/api/*` to that function and every other path to the SPA, so `/admin` opens on a direct visit.
+
+Storage is chosen at startup: `DATA_STORE=mongodb` uses MongoDB (`backend/storage/mongoStore.js`); anything else keeps the Excel workbook used locally and on Render. Doctor photos uploaded in cloud mode are stored in MongoDB and served from `/api/uploads/:id`.
+
+1. Create an Atlas cluster and a database user. Under Network Access allow `0.0.0.0/0` (Vercel's IPs change). Copy the connection string.
+2. In Vercel → Settings → Environment Variables (Production) add:
+   - `DATA_STORE=mongodb`
+   - `MONGODB_URI` (the Atlas string) and `MONGODB_DB=vunnam`
+   - `JWT_SECRET` (random, 32+ characters)
+   - `CLIENT_URL` (the exact public site origin, for example `https://vunnam.vercel.app`)
+   - First deploy only: `ADMIN_BOOTSTRAP_ON_START=true`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` (16+ characters) and optionally `SEED_DEFAULT_CONTENT=true`
+3. Deploy, then open `/api/health`. It should return `{"status":"ok","storage":"mongodb"}`. That first request creates the admin only if none exists (the same bootstrap rules as `npm run admin:bootstrap`) and, if enabled, adds the starter departments and doctor profiles (only the ones that are missing).
+4. Delete `ADMIN_BOOTSTRAP_ON_START`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `SEED_DEFAULT_CONTENT` from Vercel and redeploy. The stored password hash stays in the database.
+5. Sign in at `/admin` and book a test appointment from the home page.
+
+No patient records are migrated: the Atlas database starts empty. `SEED_DEFAULT_CONTENT` only adds the public departments and doctor profiles, never private data. The `data:backup`, `data:restore` and `admin:reset-password` commands work on the Excel workbook only; use Atlas backups for the cloud database.

@@ -1,15 +1,31 @@
 import { Router } from 'express';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import nodePath from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { requireAdmin } from '../middleware/auth.js';
 import { photoUpload } from '../middleware/photoUpload.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/index.js';
 
 const router = Router();
 router.get('/', async (req, res, next) => { try { const department = req.query.department ? String(req.query.department).slice(0, 80) : ''; res.json({ doctors: await dataStore.findAll('doctors', { filter: (item) => item.isActive && (!department || item.department === department), sort: (a, b) => a.department.localeCompare(b.department) || a.name.localeCompare(b.name) }) }); } catch (error) { next(error); } });
 router.get('/admin/all', requireAdmin, async (_req, res, next) => { try { res.json({ doctors: await dataStore.findAll('doctors', { sort: (a, b) => a.department.localeCompare(b.department) || a.name.localeCompare(b.name) }) }); } catch (error) { next(error); } });
-router.post('/upload', requireAdmin, photoUpload.single('photo'), (req, res) => {
-	if (!req.file) return res.status(400).json({ message: 'Choose a doctor photo to upload.' });
-	const apiOrigin = process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`;
-	res.status(201).json({ photoUrl: new URL(`/uploads/${req.file.filename}`, apiOrigin).toString() });
+router.post('/upload', requireAdmin, photoUpload.single('photo'), async (req, res, next) => {
+  try {
+    if (!req.file) return res.status(400).json({ message: 'Choose a doctor photo to upload.' });
+    if (dataStore.supportsFiles) {
+      // Cloud mode (Vercel): keep the photo in the database and serve it from /api/uploads/:id
+      const id = await dataStore.saveFile(req.file.buffer, req.file.mimetype);
+      return res.status(201).json({ photoUrl: `/api/uploads/${id}` });
+    }
+    // Local / Render mode: write to backend/uploads as before
+    const directory = nodePath.resolve(nodePath.dirname(fileURLToPath(import.meta.url)), '../uploads');
+    await mkdir(directory, { recursive: true });
+    const filename = `${randomUUID()}${nodePath.extname(req.file.originalname).toLowerCase()}`;
+    await writeFile(nodePath.join(directory, filename), req.file.buffer);
+    const apiOrigin = process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`;
+    res.status(201).json({ photoUrl: new URL(`/uploads/${filename}`, apiOrigin).toString() });
+  } catch (error) { next(error); }
 });
 router.use(requireAdmin);
 router.post('/', async (req, res, next) => {

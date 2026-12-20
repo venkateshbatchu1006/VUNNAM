@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/index.js';
 
 export async function requireAdmin(req, res, next) {
   let payload;
