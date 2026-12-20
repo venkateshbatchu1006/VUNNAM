@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight, LockKeyhole, Menu, X } from 'lucide-react';
 import { contact } from '../data.js';
 
 const links = [
-  ['About', '#about'],
-  ['Departments', '#departments'],
-  ['Doctors', '#doctors'],
-  ['Facilities', '#facilities'],
-  ['Patient Stories', '#patient-stories'],
-  ['Contact', '#contact'],
+  ['About', '/#about'],
+  ['Departments', '/#departments'],
+  ['Doctors', '/#doctors'],
+  ['Facilities', '/#facilities'],
+  ['Patient Stories', '/#patient-stories'],
+  ['Contact', '/#contact'],
 ];
 
 export function Header({ onBook }) {
@@ -22,14 +22,17 @@ export function Header({ onBook }) {
         <span><b>Vunnam</b><small>HOSPITALS</small></span>
       </Link>
 
-      <button className="menu-toggle" aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
+      <button className="menu-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
         {open ? <X /> : <Menu />}
       </button>
 
-      <nav className={open ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
+      <nav id="main-navigation" className={open ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
         {links.map(([label, href]) => (
           <a key={label} href={href} onClick={() => setOpen(false)}>{label}</a>
         ))}
+        <Link className="button button-small button-outline staff-login-button" to="/admin" onClick={() => setOpen(false)}>
+          <LockKeyhole size={15} /> Staff login
+        </Link>
         <button className="button button-small" onClick={() => { setOpen(false); onBook(); }}>
           Request an appointment <ArrowUpRight size={16} />
         </button>
@@ -51,10 +54,10 @@ export function Footer() {
         </div>
         <div>
           <h3>Explore</h3>
-          <a href="#about">About us</a>
-          <a href="#departments">Departments</a>
-          <a href="#doctors">Doctors</a>
-          <a href="#patient-stories">Patient Stories</a>
+          <a href="/#about">About us</a>
+          <a href="/#departments">Departments</a>
+          <a href="/#doctors">Doctors</a>
+          <a href="/#patient-stories">Patient Stories</a>
         </div>
         <div>
           <h3>Contact</h3>

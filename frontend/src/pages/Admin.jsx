@@ -26,6 +26,7 @@ export default function Admin() {
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const [doctorForm, setDoctorForm] = useState(emptyDoctor);
   const [photoFile, setPhotoFile] = useState(null);
   const [editingDoctor, setEditingDoctor] = useState('');
@@ -34,7 +35,10 @@ export default function Admin() {
 
   async function load() {
     try { const profile = await request('/api/auth/profile'); setAdmin(profile.admin); }
-    catch { setAdmin(null); }
+    catch (err) {
+      setAdmin(null);
+      if (err.status !== 401) setError(err.message);
+    }
     finally { setLoading(false); }
   }
 
@@ -59,8 +63,11 @@ export default function Admin() {
   if (!admin) return <main className="admin-page"><section className="login-panel"><p className="eyebrow">STAFF ACCESS</p><h1>Admin sign in</h1><p>Use credentials configured by your system administrator.</p><form onSubmit={async (event) => { event.preventDefault(); setError(''); try { const response = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }); setAdmin(response.admin); } catch (err) { setError(err.message); } }}><label>Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button">Sign in</button></form></section></main>;
 
   const visibleAppointments = appointments.filter((item) => {
-    const matchesText = `${item.patientName} ${item.reference} ${item.department} ${item.phone}`.toLowerCase().includes(search.toLowerCase());
-    return matchesText && (!dateFilter || item.date === dateFilter) && (!departmentFilter || item.department === departmentFilter);
+    const matchesText = `${item.patientName} ${item.reference} ${item.patientId || ''} ${item.tokenNumber || ''} ${item.department} ${item.phone}`.toLowerCase().includes(search.toLowerCase());
+    return matchesText
+      && (!dateFilter || item.date === dateFilter)
+      && (!departmentFilter || item.department === departmentFilter)
+      && (!statusFilter || item.status === statusFilter);
   });
   const updateStatus = async (id, status) => {
     try { await request(`/api/appointments/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }); await loadData(); }
@@ -98,7 +105,7 @@ export default function Admin() {
   return <main className="admin-page"><div className="admin-shell">
     <aside className="admin-sidebar"><div><span className="eyebrow">VUNNAM HOSPITALS</span><h2>Care desk</h2></div>
       {tabs.map(([key, label, Icon]) => <button key={key} className={tab === key ? 'admin-tab active' : 'admin-tab'} onClick={() => setTab(key)}><Icon /> {label}</button>)}
-      <div className="admin-user"><span>{admin.email}</span><button aria-label="Sign out" onClick={async () => { await request('/api/auth/logout', { method: 'POST' }); setAdmin(null); }}><LogOut size={17} /></button></div>
+      <div className="admin-user"><span>{admin.email}</span><button aria-label="Sign out" onClick={async () => { try { await request('/api/auth/logout', { method: 'POST' }); setAdmin(null); setError(''); } catch (err) { setError(err.message); } }}><LogOut size={17} /></button></div>
     </aside>
     <section className="admin-content">
       <div className="admin-heading"><div><p className="eyebrow">ADMINISTRATION</p><h1>{tab === 'appointments' ? 'Appointment requests' : currentTitle}</h1></div><span className="status-note"><Activity size={15} /> Staff confirmation required</span></div>
@@ -106,8 +113,8 @@ export default function Admin() {
 
       {tab === 'appointments' && <>
         <div className="admin-stats"><div><small>TOTAL REQUESTS</small><strong>{appointments.length}</strong></div><div><small>PENDING</small><strong>{appointments.filter((item) => item.status === 'pending').length}</strong></div><div><small>CONFIRMED</small><strong>{appointments.filter((item) => item.status === 'confirmed').length}</strong></div><div><small>CANCELLED</small><strong>{appointments.filter((item) => item.status === 'cancelled').length}</strong></div></div>
-        <div className="table-tools"><label><Search size={16} /><input placeholder="Search patient, reference, phone" value={search} onChange={(event) => setSearch(event.target.value)} /></label><input aria-label="Filter by date" type="date" value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} /><select aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="">All departments</option>{departments.filter((item) => item.isActive).map((item) => <option key={item._id}>{item.name}</option>)}</select><button className="icon-button" aria-label="Refresh appointments" onClick={loadData}><Activity size={17} /></button></div>
-        <div className="table-scroll"><table><thead><tr><th>Patient / Reference</th><th>Department</th><th>Preferred date</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleAppointments.map((item) => <tr key={item._id}><td><b>{item.patientName}</b><small>{item.reference} · {item.phone}</small><details className="appointment-detail"><summary>Request details</summary><span>{item.time}{item.doctor ? ` · ${item.doctor}` : ''}{item.email ? ` · ${item.email}` : ''}</span>{item.message && <span>{item.message}</span>}</details></td><td>{item.department}</td><td>{new Date(`${item.date}T00:00:00`).toLocaleDateString()}</td><td><span className={`status-pill status-${item.status}`}>{item.status}</span></td><td className="row-actions"><button aria-label="Confirm appointment" title="Confirm" disabled={item.status === 'confirmed'} onClick={() => updateStatus(item._id, 'confirmed')}><Check size={17} /></button><button aria-label="Cancel appointment" title="Cancel" disabled={item.status === 'cancelled'} onClick={() => updateStatus(item._id, 'cancelled')}><X size={17} /></button><button aria-label="Delete appointment" title="Delete" onClick={() => deleteAppointment(item._id)}><Trash2 size={16} /></button></td></tr>)}</tbody></table>{visibleAppointments.length === 0 && <p className="empty-state">No appointment requests found.</p>}</div>
+        <div className="table-tools"><label><Search size={16} /><input aria-label="Search appointments" placeholder="Search patient, OP token, Patient ID, phone" value={search} onChange={(event) => setSearch(event.target.value)} /></label><input aria-label="Filter by date" type="date" value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} /><select aria-label="Filter by department" value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="">All departments</option>{departments.filter((item) => item.isActive).map((item) => <option key={item._id}>{item.name}</option>)}</select><select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">All statuses</option>{['pending', 'confirmed', 'cancelled'].map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}</select><button className="icon-button" aria-label="Refresh appointments" onClick={loadData}><Activity size={17} /></button></div>
+        <div className="table-scroll"><table className="appointment-table"><thead><tr><th>Patient details</th><th>OP token / Patient ID</th><th>Department</th><th>Preferred date &amp; time</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visibleAppointments.map((item) => <tr key={item._id}><td><b>{item.patientName}</b><small>{[item.age !== '' && item.age !== null && item.age !== undefined ? `${item.age} years` : '', item.gender, item.phone].filter(Boolean).join(' · ')}</small><details className="appointment-detail"><summary>Request details</summary><span>{item.reference}{item.doctor ? ` · ${item.doctor}` : ''}{item.email ? ` · ${item.email}` : ''}</span>{item.message && <span>{item.message}</span>}</details></td><td><b>{item.tokenNumber || '—'}</b><small>Patient ID: {item.patientId || '—'}</small></td><td>{item.department}</td><td>{new Date(`${item.date}T00:00:00`).toLocaleDateString()}<small>{item.time}</small></td><td><span className={`status-pill status-${item.status}`}>{item.status}</span></td><td className="row-actions"><button aria-label="Confirm appointment" title="Confirm" disabled={item.status === 'confirmed'} onClick={() => updateStatus(item._id, 'confirmed')}><Check size={17} /></button><button aria-label="Cancel appointment" title="Cancel" disabled={item.status === 'cancelled'} onClick={() => updateStatus(item._id, 'cancelled')}><X size={17} /></button><button aria-label="Delete appointment" title="Delete" onClick={() => deleteAppointment(item._id)}><Trash2 size={16} /></button></td></tr>)}</tbody></table>{visibleAppointments.length === 0 && <p className="empty-state">No appointment requests found.</p>}</div>
       </>}
 
       {tab === 'doctors' && <>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isValidAppointmentDate, isValidEmail, isValidPhone } from './appointmentValidation.js';
+import { isValidAge, isValidAppointmentDate, isValidEmail, isValidGender, isValidPhone } from './appointmentValidation.js';
 
 const today = new Date('2026-12-06T12:00:00.000Z');
 
@@ -20,4 +20,13 @@ test('phone and email validators reject malformed contact details', () => {
   assert.equal(isValidPhone('123'), false);
   assert.equal(isValidEmail('patient@example.com'), true);
   assert.equal(isValidEmail('not-an-email'), false);
+});
+
+test('age and gender validators accept supported patient details only', () => {
+  assert.equal(isValidAge(0), true);
+  assert.equal(isValidAge(120), true);
+  assert.equal(isValidAge(121), false);
+  assert.equal(isValidAge(12.5), false);
+  assert.equal(isValidGender('Prefer not to say'), true);
+  assert.equal(isValidGender('unspecified'), false);
 });

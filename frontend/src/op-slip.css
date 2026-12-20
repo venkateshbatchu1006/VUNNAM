@@ -1,0 +1,266 @@
+.booking-modal-slip {
+  width: min(760px, 100%);
+  max-height: 92vh;
+  padding: 28px;
+}
+
+.op-slip-content {
+  display: grid;
+  gap: 16px;
+}
+
+.op-token-slip {
+  border: 1px solid #dce7e5;
+  background: #fff;
+  color: #173b40;
+  padding: 26px;
+}
+
+.op-slip-header,
+.op-slip-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.op-slip-header .eyebrow {
+  color: #1555b8;
+  margin: 0 0 7px;
+}
+
+.op-slip-header h2 {
+  font: 700 24px var(--serif);
+  color: #15336f;
+}
+
+.op-slip-status {
+  flex: none;
+  color: #946d24;
+  background: #fff3dd;
+  padding: 7px 10px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.op-slip-token {
+  margin: 20px 0;
+  padding: 16px 18px;
+  background: #f2f7ff;
+  border-left: 4px solid #1555b8;
+  display: grid;
+  gap: 5px;
+}
+
+.op-slip-token span,
+.op-slip-patient-id span {
+  color: #71809a;
+  font-size: 9px;
+  letter-spacing: 1px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.op-slip-token strong {
+  color: #15336f;
+  font: 800 24px var(--serif);
+  letter-spacing: .04em;
+}
+
+.op-slip-token small {
+  color: #71809a;
+  font-size: 10px;
+}
+
+.op-slip-main {
+  align-items: center;
+}
+
+.op-slip-details {
+  min-width: 0;
+  flex: 1;
+}
+
+.op-slip-patient-id {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid #e8edf4;
+  padding-bottom: 11px;
+}
+
+.op-slip-patient-id strong {
+  color: #15336f;
+  font-size: 12px;
+}
+
+.op-slip-details dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  margin: 14px 0 0;
+}
+
+.op-slip-details dl div {
+  min-width: 0;
+}
+
+.op-slip-details dt {
+  color: #71809a;
+  font-size: 9px;
+  margin-bottom: 4px;
+}
+
+.op-slip-details dd {
+  color: #173b40;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.op-slip-qr {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+  padding: 10px;
+  border: 1px solid #e4eaf2;
+}
+
+.op-slip-qr span {
+  color: #71809a;
+  font-size: 9px;
+}
+
+.op-slip-footer {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #e8edf4;
+  color: #71809a;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.op-slip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 9px;
+}
+
+.op-slip-actions .button {
+  padding: 11px 13px;
+  font-size: 11px;
+}
+
+.op-slip-actions .button-outline {
+  background: #fff;
+  color: #1555b8;
+  border: 1px solid #aac3e8;
+}
+
+.op-slip-share {
+  background: #118748;
+}
+
+.op-slip-share:hover {
+  background: #0d713c;
+}
+
+.op-slip-error,
+.op-slip-download-status {
+  color: #a34a3d;
+  text-align: center;
+  font-size: 11px;
+  margin: 0;
+}
+
+.op-slip-download-status {
+  color: #287551;
+}
+
+.op-slip-done {
+  justify-self: center;
+  border: 0;
+  background: transparent;
+  color: #1555b8;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 15px;
+  border-radius: 999px;
+  transition: background .2s ease, color .2s ease;
+}
+
+.op-slip-done:hover {
+  background: #edf4ff;
+  color: #103f92;
+}
+
+@media (max-width: 560px) {
+  .booking-modal-slip {
+    padding: 18px;
+  }
+
+  .op-token-slip {
+    padding: 18px;
+  }
+
+  .op-slip-header {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .op-slip-main {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .op-slip-qr {
+    justify-self: center;
+    width: max-content;
+    margin: 0 auto;
+  }
+
+  .op-slip-actions {
+    display: grid;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .modal-backdrop-print,
+  .modal-backdrop-print * {
+    visibility: visible !important;
+  }
+
+  .modal-backdrop-print {
+    position: static;
+    display: block;
+    padding: 0;
+    background: #fff;
+    overflow: visible;
+  }
+
+  .booking-modal-slip {
+    width: 100%;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .op-slip-actions,
+  .op-slip-done {
+    display: none !important;
+  }
+
+  .op-token-slip {
+    max-width: 760px;
+    margin: 0 auto;
+    break-inside: avoid;
+  }
+}

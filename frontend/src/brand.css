@@ -13,10 +13,38 @@ body{color:var(--ink);background:#fff}
 .brand b{color:#19366f}
 .brand small{color:#4a6084}
 .main-nav>a:hover,.text-link,.quick-directions,.contact-lines>a{color:#1555b8}
-.button{background:#1555b8}
-.button:hover{background:#103f92}
+.button{background:#1555b8;border-radius:999px;box-shadow:0 6px 16px #1555b81a}
+.button:hover{background:#103f92;box-shadow:0 9px 20px #1555b82b}
+.button:active{transform:translateY(0)}
+.button:disabled{cursor:not-allowed;opacity:.6;transform:none;box-shadow:none}
 .button-light{background:#fff;color:#15336f}
-.button-outline{color:#1555b8;border-color:#aac3e8}
+.button-light:hover{background:#f0f6ff;color:#15336f;box-shadow:0 8px 18px #1027501c}
+.button-outline{color:#1555b8;background:#fff;border-color:#aac3e8;box-shadow:0 4px 12px #19366f12}
+.button-outline:hover{color:#15336f;background:#edf4ff;border-color:#9eb8e3;box-shadow:0 7px 16px #19366f18}
+.contact-intro .button-outline{color:#1555b8;background:#fff;border-color:#aac3e8;box-shadow:none;transition:none}
+.contact-intro .button-outline:hover{color:#1555b8;background:#fff;border-color:#aac3e8;box-shadow:none;transform:none}
+.main-nav .button-small{min-height:42px;padding:11px 16px;border-radius:999px}
+.main-nav .staff-login-button{color:#1555b8;background:linear-gradient(145deg,#fff,#edf4ff);border:1px solid #bfd2ef;box-shadow:0 5px 15px #19366f12}
+.main-nav .staff-login-button:hover{color:#15336f;background:#e6efff;border-color:#9eb8e3;transform:translateY(-1px);box-shadow:0 8px 18px #19366f1c}
+.main-nav>button.button-small{color:#fff;background:linear-gradient(135deg,#1555b8,#2876d2);border-radius:999px;box-shadow:0 6px 17px #1555b82b}
+.main-nav>button.button-small:hover{color:#fff;background:linear-gradient(135deg,#103f92,#1555b8);transform:translateY(-2px);box-shadow:0 9px 20px #1555b83b}
+@media(max-width:1000px){.main-nav .button-small{min-height:38px;padding:10px 12px}}
+.icon-button{border-radius:12px;box-shadow:0 3px 9px #19366f10;transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease}
+.icon-button:hover{background:#edf4ff;color:#1555b8;border-color:#aac3e8;transform:translateY(-1px)}
+.text-link{border-radius:999px;padding:8px 12px;margin-left:-12px;transition:background .2s ease,color .2s ease,transform .2s ease}
+.text-link:hover{background:#edf4ff;color:#103f92;transform:translateX(2px)}
+.menu-toggle{border-radius:12px;width:40px;height:40px;transition:background .2s ease,color .2s ease}
+.menu-toggle:hover{background:#edf4ff;color:#1555b8}
+.whatsapp-float{border-radius:999px;box-shadow:0 8px 22px #11874840}
+.admin-tab{border-radius:10px;transition:background .2s ease,color .2s ease,transform .2s ease}
+.admin-tab:hover:not(.active){background:#ffffff12;color:#fff;transform:translateX(2px)}
+.admin-user button{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;transition:background .2s ease,transform .2s ease}
+.admin-user button:hover{background:#ffffff18;transform:translateY(-1px)}
+.department-card>button{box-shadow:0 4px 10px #1555b814}
+.department-card:hover>button{box-shadow:0 7px 15px #1555b840}
+.row-actions button,.delete-button{border-radius:999px;transition:background .2s ease,color .2s ease,border-color .2s ease,transform .2s ease,box-shadow .2s ease}
+.row-actions button:hover:not(:disabled),.delete-button:hover:not(:disabled){background:#edf4ff;color:#1555b8;border-color:#aac3e8;transform:translateY(-1px);box-shadow:0 4px 10px #19366f18}
+.row-actions button[aria-label="Cancel appointment"]:hover:not(:disabled),.row-actions button[aria-label="Delete appointment"]:hover:not(:disabled){background:#fff1ef;color:#a34a3d;border-color:#e4c7c1}
 .hero-shade{background:linear-gradient(90deg,rgba(13,38,91,.76) 0%,rgba(13,38,91,.48) 43%,rgba(13,38,91,.04) 100%),linear-gradient(0deg,rgba(13,38,91,.24),transparent 30%)}
 .hero-kicker{color:#ffe2ae}
 .hero-kicker span{background:#ffb31c}

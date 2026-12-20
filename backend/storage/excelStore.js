@@ -15,9 +15,11 @@ const schemas = {
   },
   appointments: {
     sheetName: 'Appointments',
-    fields: ['_id', 'reference', 'patientName', 'phone', 'email', 'department', 'doctor', 'date', 'time', 'message', 'status', 'createdAt', 'updatedAt'],
+    fields: ['_id', 'reference', 'patientId', 'tokenNumber', 'patientName', 'age', 'gender', 'phone', 'email', 'department', 'doctor', 'date', 'time', 'message', 'status', 'createdAt', 'updatedAt'],
     booleans: [],
-    unique: ['reference'],
+    numbers: ['age'],
+    optionalFields: ['patientId', 'tokenNumber', 'age', 'gender'],
+    unique: ['reference', 'patientId', 'tokenNumber'],
   },
   departments: {
     sheetName: 'Departments',
@@ -51,6 +53,7 @@ function restoreLegacyValue(value) {
 
 function fromCell(schema, field, value) {
   if (schema.booleans.includes(field)) return value === true || value === 1 || ['true', '1'].includes(String(value).toLowerCase());
+  if ((schema.numbers || []).includes(field)) return value === undefined || value === null || value === '' ? '' : Number(value);
   if (value instanceof Date) return value.toISOString();
   return value === undefined || value === null ? '' : String(value);
 }
@@ -97,7 +100,14 @@ export class ExcelStore {
           XLSX.utils.book_append_sheet(workbook, this.createWorksheet(table, []), sheetName);
           changed = true;
         } else {
-          this.readRows(workbook, table);
+          const worksheet = workbook.Sheets[sheetName];
+          const headers = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', raw: true })[0] || [];
+          const rows = this.readRows(workbook, table);
+          const fields = this.schemaFor(table).fields;
+          if (headers.length !== fields.length || fields.some((field, index) => headers[index] !== field)) {
+            this.replaceWorksheet(workbook, table, rows);
+            changed = true;
+          }
         }
       }
       if (changed) await this.writeWorkbook(workbook);
@@ -124,14 +134,17 @@ export class ExcelStore {
         return columns;
       },
     });
-    if (!headers || headers.length !== schema.fields.length || schema.fields.some((field) => !headers.includes(field))) {
+    const requiredFields = schema.fields.filter((field) => !(schema.optionalFields || []).includes(field));
+    if (!headers || requiredFields.some((field) => !headers.includes(field))) {
       throw new Error(`The legacy ${table}.csv header is invalid; it was not imported.`);
     }
     return rows.map((row) => {
       const record = {};
       for (const field of schema.fields) {
         const value = restoreLegacyValue(row[field] ?? '');
-        record[field] = schema.booleans.includes(field) ? ['true', '1'].includes(String(value).toLowerCase()) : value;
+        if (schema.booleans.includes(field)) record[field] = ['true', '1'].includes(String(value).toLowerCase());
+        else if ((schema.numbers || []).includes(field)) record[field] = value === '' ? '' : Number(value);
+        else record[field] = value;
       }
       return record;
     });
@@ -159,7 +172,8 @@ export class ExcelStore {
     if (!worksheet) throw new Error(`The workbook is missing the ${schema.sheetName} worksheet.`);
     const values = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '', raw: true });
     const headers = values.shift();
-    if (!headers || headers.length !== schema.fields.length || schema.fields.some((field) => !headers.includes(field))) {
+    const requiredFields = schema.fields.filter((field) => !(schema.optionalFields || []).includes(field));
+    if (!headers || requiredFields.some((field) => !headers.includes(field))) {
       throw new Error(`The ${schema.sheetName} worksheet has invalid column headers.`);
     }
     return values.map((row) => {

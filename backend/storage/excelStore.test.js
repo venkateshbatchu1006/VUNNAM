@@ -57,6 +57,40 @@ test('persists new records across worksheets and preserves formula-like text as 
   assert.ok(workbook.SheetNames.includes('Departments'));
 });
 
+test('upgrades existing appointment worksheets and preserves their records', async () => {
+  await store.initialize();
+  const workbook = XLSX.read(await readFile(store.filePath), { type: 'buffer' });
+  const legacyFields = ['_id', 'reference', 'patientName', 'phone', 'email', 'department', 'doctor', 'date', 'time', 'message', 'status', 'createdAt', 'updatedAt'];
+  const legacyRecord = {
+    _id: 'legacy-appointment',
+    reference: 'VH-20261220-ABC123',
+    patientName: 'Patient Name',
+    phone: '9876543210',
+    email: '',
+    department: 'Cardiology',
+    doctor: '',
+    date: '2026-12-25',
+    time: 'Morning',
+    message: '',
+    status: 'pending',
+    createdAt: '2026-12-20T00:00:00.000Z',
+    updatedAt: '2026-12-20T00:00:00.000Z',
+  };
+  workbook.Sheets.Appointments = XLSX.utils.aoa_to_sheet([legacyFields, legacyFields.map((field) => legacyRecord[field])]);
+  await writeFile(store.filePath, XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' }));
+
+  await store.initialize();
+  const migrated = await store.findOne('appointments', (item) => item._id === legacyRecord._id);
+  const upgradedWorkbook = XLSX.read(await readFile(store.filePath), { type: 'buffer' });
+  const headers = XLSX.utils.sheet_to_json(upgradedWorkbook.Sheets.Appointments, { header: 1 })[0];
+
+  assert.equal(migrated.patientName, legacyRecord.patientName);
+  assert.equal(migrated.age, '');
+  assert.equal(migrated.patientId, '');
+  assert.ok(headers.includes('tokenNumber'));
+  assert.ok(headers.includes('gender'));
+});
+
 test('serializes writes, enforces unique values, and supports updates and deletes', async () => {
   await store.initialize();
   const [first, second] = await Promise.all([

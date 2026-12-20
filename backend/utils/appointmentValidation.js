@@ -10,3 +10,5 @@ export function isValidAppointmentDate(value, today = new Date()) {
 
 export const isValidPhone = (value) => /^[0-9+() -]{10,18}$/.test(value);
 export const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+export const isValidAge = (value) => Number.isInteger(value) && value >= 0 && value <= 120;
+export const isValidGender = (value) => ['Female', 'Male', 'Other', 'Prefer not to say'].includes(value);
