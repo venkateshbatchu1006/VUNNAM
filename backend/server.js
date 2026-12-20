@@ -9,6 +9,7 @@ import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dataStore } from './storage/excelStore.js';
+import { createDemoReadOnlyMiddleware } from './middleware/demoReadOnly.js';
 import authRoutes from './routes/auth.js';
 import appointmentRoutes from './routes/appointments.js';
 import doctorRoutes from './routes/doctors.js';
@@ -41,6 +42,7 @@ app.use(cookieParser());
 const uploadDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'uploads');
 app.use('/uploads', (_req, res, next) => { res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); next(); }, express.static(uploadDirectory, { maxAge: '1d', immutable: true }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
+app.use('/api', createDemoReadOnlyMiddleware(process.env.DEMO_MODE === 'true'));
 app.get('/api/health', async (_req, res) => {
   try {
     await access(dataStore.filePath, fsConstants.R_OK | fsConstants.W_OK);
