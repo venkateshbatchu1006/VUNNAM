@@ -104,7 +104,7 @@ async function record(name, operation) {
   }
 }
 
-async function checkCookiePolicy() {
+async function checkSecuritySourcePolicy() {
   const authSource = await readFile(path.join(backendDirectory, 'routes', 'auth.js'), 'utf8');
   check(/httpOnly:\s*true/.test(authSource), 'Auth cookie is not HttpOnly.');
   check(/sameSite:\s*['"]strict['"]/.test(authSource), 'Auth cookie must remain SameSite=Strict.');
@@ -112,7 +112,10 @@ async function checkCookiePolicy() {
   const serverSource = await readFile(path.join(backendDirectory, 'server.js'), 'utf8');
   check(/JWT_SECRET\.length\s*<\s*32/.test(serverSource), 'Production JWT secret length guard is missing.');
   check(/clientUrl\.protocol\s*!==\s*['"]https:['"]/.test(serverSource), 'Production HTTPS client-origin guard is missing.');
-  return 'source policy uses HttpOnly, SameSite=Strict, Secure in production, and a 32-character JWT minimum';
+  check(!/console\.error\(\s*error\s*\)/.test(serverSource), 'Server must not log raw request or startup errors.');
+  check(/access\(dataStore\.filePath,\s*fsConstants\.R_OK\s*\|\s*fsConstants\.W_OK\)/.test(serverSource),
+    'Health check does not verify workbook read/write access.');
+  return 'source policy preserves secure cookies and JWT checks and avoids logging raw server errors';
 }
 
 async function checkInternalLinks(siteUrl, html) {
@@ -158,7 +161,7 @@ async function main() {
     return 'HTTPS origins are consistent; direct API cookie host relationship is compatible';
   });
 
-  await record('Authentication cookie policy', checkCookiePolicy);
+  await record('Authentication and logging policy', checkSecuritySourcePolicy);
 
   let homepageHtml = '';
   await record('Homepage', async () => {

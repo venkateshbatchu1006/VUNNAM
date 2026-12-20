@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
+    "admin:bootstrap": "node scripts/adminBootstrapStart.js",
     "seed": "node scripts/seed.js",
     "admin:reset-password": "node scripts/resetAdminPassword.js",
     "data:backup": "node scripts/dataMaintenance.js backup",
