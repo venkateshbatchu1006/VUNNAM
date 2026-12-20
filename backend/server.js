@@ -16,7 +16,18 @@ import contactRoutes from './routes/contact.js';
 const app = express();
 app.disable('x-powered-by');
 app.use(helmet());
-const allowedClientOrigins = new Set([process.env.CLIENT_URL || 'http://localhost:5173']);
+const isProduction = process.env.NODE_ENV === 'production';
+const configuredClientUrl = process.env.CLIENT_URL || (isProduction
+  ? 'https://vunnam-hospital-piduguralla.vercel.app'
+  : 'http://localhost:5173');
+const clientUrl = new URL(configuredClientUrl);
+if (isProduction && clientUrl.protocol !== 'https:') {
+  throw new Error('CLIENT_URL must use HTTPS in production.');
+}
+if (isProduction && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
+  throw new Error('JWT_SECRET must be set to at least 32 characters in production.');
+}
+const allowedClientOrigins = new Set([clientUrl.origin]);
 if (process.env.NODE_ENV !== 'production') {
   allowedClientOrigins.add('http://localhost:5173');
   allowedClientOrigins.add('http://127.0.0.1:5173');
@@ -44,4 +55,4 @@ app.use((error, _req, res, _next) => {
 });
 
 const port = Number(process.env.PORT) || 4000;
-dataStore.initialize().then(() => app.listen(port, () => console.log(`Vunnam API listening on ${port}`))).catch((error) => { console.error('Unable to start API:', error.message); process.exit(1); });
+dataStore.initialize().then(() => app.listen(port, '0.0.0.0', () => console.log(`Vunnam API listening on ${port}`))).catch((error) => { console.error('Unable to start API:', error.message); process.exit(1); });

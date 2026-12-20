@@ -22,7 +22,13 @@ The root `vercel.json` deploys the React frontend only and rewrites `/admin` to 
 
 To publish the frontend, import the existing `venkateshbatchu1006/VUNNAM` repository into Vercel, use `main` as the production branch, and name the Vercel project `vunnam-hospital-piduguralla`. The existing root `vercel.json` supplies the frontend install, build, output, `/admin` rewrite, and noindex response header. The repository itself cannot confirm that a Vercel project or GitHub integration has been connected.
 
-Deploy the API separately as a persistent, single-instance Node service. The current Excel store writes to the local filesystem, so use a durable mounted disk and set `DATA_DIRECTORY` to its mount path. Do not run multiple API instances against this workbook; use a database-backed store before scaling or handling production patient data.
+Deploy the API separately as a persistent, single-instance Node service. Render is a suitable choice because its paid Node web services support a persistent disk; the service's free/ephemeral filesystem is not suitable for this workbook. In Render, select this repository and the `main` branch, set the root directory to `backend`, build command to `npm ci`, start command to `npm start`, and health check path to `/api/health`. Attach a persistent disk mounted at `/var/data`, set `DATA_DIRECTORY=/var/data`, and keep the service at one instance. The server binds to `0.0.0.0` and uses the host-provided `PORT`.
+
+The live Vercel frontend currently has no API host configured, so `/api/departments` and `/api/doctors` return 404 there. The Express route implementations already match those frontend paths. After creating the API service, set its `CLIENT_URL` to `https://vunnam-hospital-piduguralla.vercel.app`, set `PUBLIC_API_URL` to the exact HTTPS API URL, and set Vercel's production `VITE_API_URL` to that same API origin before redeploying the frontend. The backend defaults CORS to the official frontend origin when `CLIENT_URL` is omitted and requires a 32-character production `JWT_SECRET`. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` separately; never put secrets in `render.yaml`, `.env.example`, or Git.
+
+The workbook is not in the repository: `backend/data/` is Git-ignored. A local scan found populated appointment, enquiry, and admin-account records, so treat the local workbook and CSVs as sensitive. Do not upload that workbook to Render or commit it. The new API's persistent disk starts empty and must only be initialized with data that has been reviewed and authorized for production; the project does not automatically migrate private records.
+
+Excel writes are serialized within one Node process and saved through a temporary workbook followed by an atomic rename. This is not a multi-instance lock: keep the API to one instance. Before any storage migration, stop the API and create an encrypted backup in a protected directory outside the repository. Set `BACKUP_DIRECTORY` to that location and run `npm run data:backup` from `backend`. To restore, keep the service stopped and run `npm run data:restore -- "<backup-file>" --confirm-overwrite`; restore validates the workbook and automatically backs up the active copy first. Keep an additional encrypted backup off the service disk; no cloud backup is configured by this project.
 
 Set these backend environment variables in the API host, not in Git:
 
@@ -33,7 +39,9 @@ Set these backend environment variables in the API host, not in Git:
 - `PUBLIC_API_URL` to the public API origin
 - `DATA_DIRECTORY` to the durable disk mount path
 
-Set `VITE_API_URL` to the API origin in the frontend host before its production build. For staff sign-in, use frontend and API hostnames under the same custom domain (for example, `www.example.com` and `api.example.com`) or provide a same-origin API proxy; the authentication cookie is `SameSite=Strict`. Hosting frontend and API on unrelated default domains will prevent browser sign-in cookies from working. Never commit `.env` files or real credentials.
+Set `VITE_API_URL` to the API origin in the Vercel production environment before its production build. For staff sign-in, use frontend and API hostnames under the same custom domain (for example, `www.example.com` and `api.example.com`) or provide a same-origin API proxy; the authentication cookie remains `SameSite=Strict` and `Secure` in production. Hosting frontend and API on unrelated default domains will prevent browser sign-in cookies from working. Never commit `.env` files or real credentials.
+
+After deployment, verify `https://<api-host>/api/health`, `/api/departments`, and `/api/doctors` return HTTP 200 with JSON. The public endpoints return only department and doctor records; appointment, enquiry, and admin routes remain protected by the existing authentication middleware.
 
 ## Search visibility
 
