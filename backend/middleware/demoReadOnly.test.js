@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createDemoReadOnlyMiddleware } from './demoReadOnly.js';
 
-function invoke(middleware, method) {
+function invoke(middleware, method, path = '/') {
   let nextCalled = false;
   let statusCode;
   let body;
@@ -17,19 +17,24 @@ function invoke(middleware, method) {
     },
   };
 
-  middleware({ method }, res, () => { nextCalled = true; });
+  middleware({ method, path }, res, () => { nextCalled = true; });
   return { nextCalled, statusCode, body };
 }
 
-test('demo mode rejects every API write method', () => {
+test('demo mode rejects writes other than login and logout', () => {
   const middleware = createDemoReadOnlyMiddleware(true);
 
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
-    const result = invoke(middleware, method);
+    const result = invoke(middleware, method, '/appointments');
     assert.equal(result.nextCalled, false);
     assert.equal(result.statusCode, 503);
     assert.equal(result.body.message, 'This demo API is read-only and does not accept submissions.');
   }
+
+  for (const path of ['/auth/login', '/auth/logout']) {
+    assert.equal(invoke(middleware, 'POST', path).nextCalled, true);
+  }
+  assert.equal(invoke(middleware, 'PUT', '/auth/login').statusCode, 503);
 });
 
 test('demo mode permits safe methods and normal mode preserves writes', () => {

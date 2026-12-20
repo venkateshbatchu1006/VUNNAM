@@ -74,9 +74,27 @@ app.use((error, _req, res, _next) => {
 
 const port = Number(process.env.PORT) || 4000;
 dataStore.initialize().then(async () => {
-  if (process.env.ADMIN_BOOTSTRAP_ON_START === 'true') {
+  const isDemoMode = process.env.DEMO_MODE === 'true';
+  if (isDemoMode && process.env.ADMIN_BOOTSTRAP_ON_START === 'true') {
+    throw new Error('Use DEMO_ADMIN_EMAIL and DEMO_ADMIN_PASSWORD for demo sign-in.');
+  }
+  if (isDemoMode && (process.env.DEMO_ADMIN_EMAIL || process.env.DEMO_ADMIN_PASSWORD)) {
+    if (!process.env.DEMO_ADMIN_EMAIL || !process.env.DEMO_ADMIN_PASSWORD) {
+      throw new Error('Set both DEMO_ADMIN_EMAIL and DEMO_ADMIN_PASSWORD to enable demo sign-in.');
+    }
+    const result = await bootstrapInitialAdmin(dataStore, {
+      ...process.env,
+      ADMIN_BOOTSTRAP_ON_START: 'true',
+      ADMIN_EMAIL: process.env.DEMO_ADMIN_EMAIL,
+      ADMIN_PASSWORD: process.env.DEMO_ADMIN_PASSWORD,
+      ADMIN_NAME: 'Read-only Demo Administrator',
+    });
+    console.log(result.created ? 'Read-only demo admin account created.' : 'Read-only demo admin already exists.');
+  } else if (process.env.ADMIN_BOOTSTRAP_ON_START === 'true') {
     const result = await bootstrapInitialAdmin(dataStore);
     console.log(result.created ? 'Initial admin account created.' : 'Admin bootstrap skipped: an admin account already exists.');
+  } else if (isDemoMode) {
+    console.warn('Demo sign-in is disabled: configure DEMO_ADMIN_EMAIL and DEMO_ADMIN_PASSWORD.');
   }
   app.listen(port, '0.0.0.0', () => console.log(`Vunnam API listening on ${port}`));
 }).catch((error) => {
