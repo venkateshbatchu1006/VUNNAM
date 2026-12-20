@@ -22,13 +22,17 @@ The root `vercel.json` deploys the React frontend only and rewrites `/admin` to 
 
 To publish the frontend, import the existing `venkateshbatchu1006/VUNNAM` repository into Vercel, use `main` as the production branch, and name the Vercel project `vunnam-hospital-piduguralla`. The existing root `vercel.json` supplies the frontend install, build, output, `/admin` rewrite, and noindex response header. The repository itself cannot confirm that a Vercel project or GitHub integration has been connected.
 
-Deploy the API separately as a persistent, single-instance Node service. Render is a suitable choice because its paid Node web services support a persistent disk; the service's free/ephemeral filesystem is not suitable for this workbook. In Render, select this repository and the `main` branch, set the root directory to `backend`, build command to `npm ci`, start command to `npm start`, and health check path to `/api/health`. Attach a persistent disk mounted at `/var/data`, set `DATA_DIRECTORY=/var/data`, and keep the service at one instance. The server binds to `0.0.0.0` and uses the host-provided `PORT`.
+The root `render.yaml` is a Render Blueprint for the existing API. It sets the Node runtime, `backend` root, `npm ci`/`npm start`, `/api/health`, one instance, and a persistent disk at `/var/data`. It selects Render's smallest listed paid web plan and the nearest listed region (Singapore); confirm the region meets applicable patient-data residency requirements before deployment. Render disks are not available on free web services, and disk-backed deploys briefly stop the old instance before starting the new one.
 
-The live Vercel frontend currently has no API host configured, so `/api/departments` and `/api/doctors` return 404 there. The Express route implementations already match those frontend paths. After creating the API service, set its `CLIENT_URL` to `https://vunnam-hospital-piduguralla.vercel.app`, set `PUBLIC_API_URL` to the exact HTTPS API URL, and set Vercel's production `VITE_API_URL` to that same API origin before redeploying the frontend. The backend defaults CORS to the official frontend origin when `CLIENT_URL` is omitted and requires a 32-character production `JWT_SECRET`. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` separately; never put secrets in `render.yaml`, `.env.example`, or Git.
+The Blueprint generates `JWT_SECRET` through Render and prompts for `CLIENT_URL`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`; no credential values are stored in the repository. After Render assigns the actual service URL, add `PUBLIC_API_URL` in the Render dashboard as that exact HTTPS origin. Do not invent a URL or put credentials in `render.yaml`, `.env.example`, or Git. Use the actual Vercel site origin as `CLIENT_URL` only if that is the selected frontend origin.
+
+The live Vercel frontend currently has no API host configured, so `/api/health`, `/api/departments`, and `/api/doctors` return 404 there. The Express route implementations already match the frontend paths. Once the actual API URL exists, configure Vercel Production `VITE_API_URL` to that HTTPS origin and redeploy. The backend validates HTTPS `CLIENT_URL` and requires a 32-character production `JWT_SECRET`.
 
 The workbook is not in the repository: `backend/data/` is Git-ignored. A local scan found populated appointment, enquiry, and admin-account records, so treat the local workbook and CSVs as sensitive. Do not upload that workbook to Render or commit it. The new API's persistent disk starts empty and must only be initialized with data that has been reviewed and authorized for production; the project does not automatically migrate private records.
 
-Excel writes are serialized within one Node process and saved through a temporary workbook followed by an atomic rename. This is not a multi-instance lock: keep the API to one instance. Before any storage migration, stop the API and create an encrypted backup in a protected directory outside the repository. Set `BACKUP_DIRECTORY` to that location and run `npm run data:backup` from `backend`. To restore, keep the service stopped and run `npm run data:restore -- "<backup-file>" --confirm-overwrite`; restore validates the workbook and automatically backs up the active copy first. Keep an additional encrypted backup off the service disk; no cloud backup is configured by this project.
+Excel writes are serialized within one Node process and saved through a temporary workbook followed by an atomic rename. This is not a multi-process lock: keep the API at one instance. A new Render disk must start empty. Do not run `npm run seed` against production; it inserts preset department and doctor profiles as well as an admin. For a future authorized migration, first review and approve the records and target region, take an encrypted backup outside the repository, stop the source service, transfer only through an approved encrypted channel, validate the target workbook and record counts without logging records, retain the untouched source and backup for rollback, and verify persistence after a controlled restart. Never delete or overwrite the source workbook as part of this procedure.
+
+Before any authorized storage operation, stop the API and create an encrypted backup in a protected directory outside the repository. Set `BACKUP_DIRECTORY` to that location and run `npm run data:backup` from `backend`. To restore, keep the service stopped and run `npm run data:restore -- "<backup-file>" --confirm-overwrite`; restore validates the workbook and automatically backs up the active copy first. Keep an additional encrypted backup off the service disk; no cloud backup is configured by this project.
 
 Set these backend environment variables in the API host, not in Git:
 
@@ -39,7 +43,21 @@ Set these backend environment variables in the API host, not in Git:
 - `PUBLIC_API_URL` to the public API origin
 - `DATA_DIRECTORY` to the durable disk mount path
 
-Set `VITE_API_URL` to the API origin in the Vercel production environment before its production build. For staff sign-in, use frontend and API hostnames under the same custom domain (for example, `www.example.com` and `api.example.com`) or provide a same-origin API proxy; the authentication cookie remains `SameSite=Strict` and `Secure` in production. Hosting frontend and API on unrelated default domains will prevent browser sign-in cookies from working. Never commit `.env` files or real credentials.
+For staff sign-in, the recommended direct-API layout is an owned frontend hostname and API hostname under the same registrable domain (for example, `www.example.com` and `api.example.com`). Set `CLIENT_URL` to the exact frontend origin, and set both `VITE_API_URL` and `PUBLIC_API_URL` to the actual API origin. The existing cookie remains `HttpOnly`, `SameSite=Strict`, and `Secure` in production. The supplied Vercel `*.vercel.app` and Render `*.onrender.com` hostnames are cross-site and will not support this cookie flow. A same-origin proxy is an alternative: add a Vercel `/api/*` rewrite to the actual API origin, keep `CLIENT_URL` on the public frontend origin, and confirm the proxy forwards request cookies and response `Set-Cookie` headers. The current Vercel configuration does not provide this proxy. Do not weaken cookie attributes or assume an example custom domain is owned or available.
+
+Run the read-only production check from PowerShell after deployment, using the real origins (not placeholders):
+
+```powershell
+$env:SITE_URL = 'https://www.example.com'
+$env:API_URL = 'https://api.example.com'
+$env:PUBLIC_API_URL = 'https://api.example.com'
+$env:VITE_API_URL = 'https://api.example.com'
+$env:CLIENT_URL = 'https://www.example.com'
+$env:COOKIE_SITE_DOMAIN = 'example.com'
+npm --prefix backend run validate:production
+```
+
+The script performs GET requests only. Copy the actual production origins from the Render and Vercel dashboards into these variables before running it. It checks the homepage title, same-origin links, health/departments/doctors JSON, CORS, private-field names in public directory data, unauthenticated admin rejection, declared origins, cookie/security source policy, and same-site host compatibility. It does not submit login credentials or create appointments. It cannot verify dashboard values independently; browser console errors still require a separate browser inspection. Never commit `.env` files or real credentials.
 
 After deployment, verify `https://<api-host>/api/health`, `/api/departments`, and `/api/doctors` return HTTP 200 with JSON. The public endpoints return only department and doctor records; appointment, enquiry, and admin routes remain protected by the existing authentication middleware.
 

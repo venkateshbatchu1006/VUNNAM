@@ -10,6 +10,7 @@
     "admin:reset-password": "node scripts/resetAdminPassword.js",
     "data:backup": "node scripts/dataMaintenance.js backup",
     "data:restore": "node scripts/dataMaintenance.js restore",
+    "validate:production": "node scripts/validateProduction.js",
     "test": "node --test"
   },
   "dependencies": {
