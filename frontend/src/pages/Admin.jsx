@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, CalendarDays, Check, ClipboardList, LogOut, Mail, Search, Stethoscope, Trash2, X } from 'lucide-react';
 import { request } from '../api.js';
+import Seo from '../components/Seo.jsx';
 import '../admin.css';
 
 const emptyDoctor = { name: '', department: '', qualification: '', timings: '', photoUrl: '' };
@@ -59,8 +60,8 @@ export default function Admin() {
   useEffect(() => { load(); }, []);
   useEffect(() => { if (admin) loadData(); }, [admin]);
 
-  if (loading) return <main className="admin-page"><p className="loading-state">Loading admin portal…</p></main>;
-  if (!admin) return <main className="admin-page"><section className="login-panel"><p className="eyebrow">STAFF ACCESS</p><h1>Admin sign in</h1><p>Use credentials configured by your system administrator.</p><form onSubmit={async (event) => { event.preventDefault(); setError(''); try { const response = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }); setAdmin(response.admin); } catch (err) { setError(err.message); } }}><label>Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button">Sign in</button></form></section></main>;
+  if (loading) return <><Seo title="Staff sign in | VUNNAM HOSPITAL – PIDUGURALLA" description="Vunnam Hospital staff sign-in." noIndex /><main className="admin-page"><p className="loading-state">Loading admin portal…</p></main></>;
+  if (!admin) return <><Seo title="Staff sign in | VUNNAM HOSPITAL – PIDUGURALLA" description="Vunnam Hospital staff sign-in." noIndex /><main className="admin-page"><section className="login-panel"><p className="eyebrow">STAFF ACCESS</p><h1>Admin sign in</h1><p>Use credentials configured by your system administrator.</p><form onSubmit={async (event) => { event.preventDefault(); setError(''); try { const response = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }); setAdmin(response.admin); } catch (err) { setError(err.message); } }}><label>Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button">Sign in</button></form></section></main></>;
 
   const visibleAppointments = appointments.filter((item) => {
     const matchesText = `${item.patientName} ${item.reference} ${item.patientId || ''} ${item.tokenNumber || ''} ${item.department} ${item.phone}`.toLowerCase().includes(search.toLowerCase());
@@ -102,7 +103,7 @@ export default function Admin() {
   };
   const currentTitle = tabs.find(([key]) => key === tab)?.[1] || 'Administration';
 
-  return <main className="admin-page"><div className="admin-shell">
+  return <><Seo title="Staff administration | VUNNAM HOSPITAL – PIDUGURALLA" description="Private Vunnam Hospital staff administration." noIndex /><main className="admin-page"><div className="admin-shell">
     <aside className="admin-sidebar"><div><span className="eyebrow">VUNNAM HOSPITALS</span><h2>Care desk</h2></div>
       {tabs.map(([key, label, Icon]) => <button key={key} className={tab === key ? 'admin-tab active' : 'admin-tab'} onClick={() => setTab(key)}><Icon /> {label}</button>)}
       <div className="admin-user"><span>{admin.email}</span><button aria-label="Sign out" onClick={async () => { try { await request('/api/auth/logout', { method: 'POST' }); setAdmin(null); setError(''); } catch (err) { setError(err.message); } }}><LogOut size={17} /></button></div>
@@ -130,5 +131,5 @@ export default function Admin() {
 
       {tab === 'messages' && <div className="message-list">{messages.map((message) => <article key={message._id}><div><b>{message.name}</b><small>{message.contact} · {new Date(message.createdAt).toLocaleString()}</small></div><p>{message.message}</p></article>)}{messages.length === 0 && <p className="empty-state">No enquiries received.</p>}</div>}
     </section>
-  </div></main>;
+  </div></main></>;
 }

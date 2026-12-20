@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowDown, ArrowRight, ArrowUpRight, BadgeCheck, CalendarDays, Clock3, Download, HeartHandshake, MapPin, Phone, Printer, Share2, ShieldCheck, Star, Stethoscope, UserRound, X } from 'lucide-react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { request } from '../api.js';
+import Seo from '../components/Seo.jsx';
 import { contact, demoDoctors, departments as fallbackDepartments } from '../data.js';
 import '../patient-stories.css';
 import '../op-slip.css';
@@ -252,6 +253,7 @@ export default function Home({ bookingOpen, setBookingOpen }) {
     catch (err) { setContactStatus(err.message); }
   }
   return <main>
+    <Seo title="VUNNAM HOSPITAL – PIDUGURALLA" description="Vunnam Hospital in Piduguralla, Andhra Pradesh. Explore hospital departments, doctor information, directions, and request an appointment." />
     <section className="hero" style={{ '--hero-image': heroImage }}>
       <div className="hero-shade" />
       <motion.div className="hero-content" initial={false} animate={{ opacity: 1, y: 0 }}>

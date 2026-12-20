@@ -17,9 +17,9 @@ export function Header({ onBook }) {
 
   return (
     <header className="site-header">
-      <Link className="brand" to="/" aria-label="Vunnam Hospitals home" onClick={() => setOpen(false)}>
-        <span className="brand-mark"><img src="/vunnam-hospitals-logo.svg" alt="Vunnam Hospitals logo" /></span>
-        <span><b>Vunnam</b><small>HOSPITALS</small></span>
+      <Link className="brand" to="/" aria-label="VUNNAM HOSPITAL – PIDUGURALLA home" onClick={() => setOpen(false)}>
+        <span className="brand-mark"><img src="/vunnam-hospitals-logo.svg" alt="Vunnam Hospital logo" /></span>
+        <span><b>VUNNAM HOSPITAL</b><small>PIDUGURALLA</small></span>
       </Link>
 
       <button className="menu-toggle" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
@@ -47,8 +47,8 @@ export function Footer() {
       <div className="footer-main">
         <div>
           <Link className="brand brand-inverse" to="/">
-            <span className="brand-mark"><img src="/vunnam-hospitals-logo.svg" alt="Vunnam Hospitals logo" /></span>
-            <span><b>Vunnam</b><small>HOSPITALS</small></span>
+            <span className="brand-mark"><img src="/vunnam-hospitals-logo.svg" alt="Vunnam Hospital logo" /></span>
+            <span><b>VUNNAM HOSPITAL</b><small>PIDUGURALLA</small></span>
           </Link>
           <p>Thoughtful healthcare for Piduguralla and surrounding communities.</p>
         </div>
