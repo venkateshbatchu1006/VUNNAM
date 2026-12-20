@@ -57,7 +57,7 @@ $env:COOKIE_SITE_DOMAIN = 'example.com'
 npm --prefix backend run validate:production
 ```
 
-The script performs GET requests only. Copy the actual production origins from the Render and Vercel dashboards into these variables before running it. It checks the homepage title, same-origin links, health/departments/doctors JSON, CORS, private-field names in public directory data, unauthenticated admin rejection, declared origins, cookie/security source policy, and same-site host compatibility. It does not submit login credentials or create appointments. It cannot verify dashboard values independently; browser console errors still require a separate browser inspection. Never commit `.env` files or real credentials.
+The script performs GET requests only. Copy the actual production origins from the Render and Vercel dashboards into these variables before running it. It checks the homepage title, same-origin links, health/departments/doctors JSON, CORS, an allowlist of public directory fields, unauthenticated admin rejection, declared origins, cookie/security source policy, and same-site host compatibility. It does not submit login credentials or create appointments. It cannot verify dashboard values independently; browser console errors still require a separate browser inspection. Never commit `.env` files or real credentials.
 
 After deployment, verify `https://<api-host>/api/health`, `/api/departments`, and `/api/doctors` return HTTP 200 with JSON. The public endpoints return only department and doctor records; appointment, enquiry, and admin routes remain protected by the existing authentication middleware.
 

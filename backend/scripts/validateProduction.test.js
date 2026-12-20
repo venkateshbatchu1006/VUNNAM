@@ -16,7 +16,10 @@ test('rejects malformed or empty directory shapes', () => {
 test('rejects private fields in public directory responses', () => {
   assert.throws(() => validateDirectoryPayload({
     departments: [{ name: 'Synthetic Department', nested: { patientPhone: 'redacted' } }],
-  }, 'departments'), /private-data field/);
+  }, 'departments'), /unexpected or private-data field/);
+  assert.throws(() => validateDirectoryPayload({
+    doctors: [{ name: 'Synthetic Doctor', email: 'redacted' }],
+  }, 'doctors'), /unexpected or private-data field/);
 });
 
 test('matches cookie hosts only within the configured domain boundary', () => {

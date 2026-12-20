@@ -6,6 +6,10 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const backendDirectory = path.resolve(scriptDirectory, '..');
 const bodyLimit = 2 * 1024 * 1024;
 const privateField = /patient|appointment|contact|phone|email|password|token|message/i;
+const publicFields = {
+  departments: new Set(['_id', 'name', 'description', 'isActive', 'createdAt', 'updatedAt']),
+  doctors: new Set(['_id', 'name', 'qualification', 'department', 'timings', 'photoUrl', 'isPlaceholder', 'isActive', 'createdAt', 'updatedAt']),
+};
 const results = [];
 
 function originFrom(value, name) {
@@ -33,21 +37,25 @@ export function isWithinCookieDomain(hostname, cookieDomain) {
 }
 
 export function validateDirectoryPayload(payload, collectionName) {
+  const allowedFields = publicFields[collectionName];
+  if (!allowedFields) throw new Error(`Unknown public collection: ${collectionName}.`);
+  const payloadFields = Object.keys(payload || {});
+  if (payloadFields.length !== 1 || payloadFields[0] !== collectionName) {
+    throw new Error(`The ${collectionName} response has an unexpected shape.`);
+  }
   const collection = payload?.[collectionName];
   if (!Array.isArray(collection)) throw new Error(`The ${collectionName} response must contain an array.`);
 
-  const inspect = (value) => {
-    if (Array.isArray(value)) {
-      value.forEach(inspect);
-      return;
+  for (const record of collection) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      throw new Error(`The ${collectionName} response contains a malformed record.`);
     }
-    if (!value || typeof value !== 'object') return;
-    for (const [key, nestedValue] of Object.entries(value)) {
-      if (privateField.test(key)) throw new Error('A public directory response contains a private-data field.');
-      inspect(nestedValue);
+    for (const [key, value] of Object.entries(record)) {
+      if (!allowedFields.has(key) || privateField.test(key) || (value !== null && typeof value === 'object')) {
+        throw new Error('A public directory response contains an unexpected or private-data field.');
+      }
     }
-  };
-  inspect(collection);
+  }
   return collection.length;
 }
 
