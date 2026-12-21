@@ -59,6 +59,32 @@ export default function Admin() {
 
   useEffect(() => { load(); }, []);
   useEffect(() => { if (admin) loadData(); }, [admin]);
+  useEffect(() => {
+    if (!admin) return undefined;
+    let active = true;
+    let refreshing = false;
+    const refresh = async () => {
+      if (!active || refreshing || document.visibilityState !== 'visible') return;
+      refreshing = true;
+      try {
+        const appointmentData = await request('/api/appointments');
+        if (active) setAppointments(appointmentData.appointments || []);
+      } catch (err) {
+        if (active) setError(err.message);
+      } finally {
+        refreshing = false;
+      }
+    };
+    const interval = window.setInterval(refresh, 15000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [admin]);
 
   if (loading) return <><Seo title="Staff sign in | VUNNAM HOSPITAL – PIDUGURALLA" description="Vunnam Hospital staff sign-in." noIndex /><main className="admin-page"><p className="loading-state">Loading admin portal…</p></main></>;
   if (!admin) return <><Seo title="Staff sign in | VUNNAM HOSPITAL – PIDUGURALLA" description="Vunnam Hospital staff sign-in." noIndex /><main className="admin-page"><section className="login-panel"><p className="eyebrow">STAFF ACCESS</p><h1>Admin sign in</h1><p>Use credentials configured by your system administrator.</p><form onSubmit={async (event) => { event.preventDefault(); setError(''); try { const response = await request('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }); setAdmin(response.admin); } catch (err) { setError(err.message); } }}><label>Email<input type="email" required autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" required autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button">Sign in</button></form></section></main></>;

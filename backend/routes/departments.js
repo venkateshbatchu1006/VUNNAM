@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/dataStore.js';
 
 const router = Router();
-router.get('/', async (_req, res, next) => { try { res.json({ departments: await dataStore.findAll('departments', { filter: (item) => item.isActive, sort: (a, b) => a.name.localeCompare(b.name) }) }); } catch (error) { next(error); } });
-router.get('/admin/all', requireAdmin, async (_req, res, next) => { try { res.json({ departments: await dataStore.findAll('departments', { sort: (a, b) => a.name.localeCompare(b.name) }) }); } catch (error) { next(error); } });
+router.get('/', async (_req, res, next) => { try { res.json({ departments: await dataStore.findAll('departments', { where: { isActive: true }, orderBy: [['name', 'asc']] }) }); } catch (error) { next(error); } });
+router.get('/admin/all', requireAdmin, async (_req, res, next) => { try { res.json({ departments: await dataStore.findAll('departments', { orderBy: [['name', 'asc']] }) }); } catch (error) { next(error); } });
 router.use(requireAdmin);
 router.post('/', async (req, res, next) => {
   try {

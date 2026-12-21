@@ -1,4 +1,5 @@
-const API_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:4000' : '')).replace(/\/+$/, '');
+const configuredApiUrl = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:4000' : '')).replace(/\/+$/, '');
+const API_URL = configuredApiUrl.replace(/\/api$/i, '');
 
 export async function request(path, options = {}) {
   const headers = { ...options.headers };

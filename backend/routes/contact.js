@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/dataStore.js';
 
 const router = Router();
 router.post('/', async (req, res, next) => {
@@ -15,5 +15,5 @@ router.post('/', async (req, res, next) => {
     res.status(201).json({ message: 'Enquiry received.' });
   } catch (error) { next(error); }
 });
-router.get('/', requireAdmin, async (_req, res, next) => { try { res.json({ messages: await dataStore.findAll('messages', { sort: (a, b) => b.createdAt.localeCompare(a.createdAt), limit: 300 }) }); } catch (error) { next(error); } });
+router.get('/', requireAdmin, async (_req, res, next) => { try { res.json({ messages: await dataStore.findAll('messages', { orderBy: [['createdAt', 'desc']], limit: 300 }) }); } catch (error) { next(error); } });
 export default router;

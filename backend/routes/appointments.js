@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { randomBytes } from 'node:crypto';
 import { requireAdmin } from '../middleware/auth.js';
 import { isValidAge, isValidAppointmentDate, isValidEmail, isValidGender, isValidPhone } from '../utils/appointmentValidation.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/dataStore.js';
 
 const router = Router();
 
@@ -22,7 +22,7 @@ router.post('/', async (req, res, next) => {
     if (!isValidAppointmentDate(input.date)) return res.status(400).json({ message: 'Choose a valid date within the next 90 days.' });
     if (!['Morning', 'Afternoon', 'Evening'].includes(input.time)) return res.status(400).json({ message: 'Choose a preferred time.' });
     if (input.message.length > 500) return res.status(400).json({ message: 'Message must be 500 characters or fewer.' });
-    const department = await dataStore.findOne('departments', (item) => item.name === input.department && item.isActive);
+    const department = await dataStore.findOneBy('departments', { name: input.department, isActive: true });
     if (!department) return res.status(400).json({ message: 'Choose an available department.' });
     const reference = `VH-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}-${randomBytes(3).toString('hex').toUpperCase()}`;
     const year = new Date().getFullYear();
@@ -56,15 +56,19 @@ router.get('/', async (req, res, next) => {
     const department = req.query.department ? String(req.query.department).slice(0, 80) : '';
     const date = req.query.date && isValidAppointmentDate(String(req.query.date)) ? req.query.date : '';
     const appointments = await dataStore.findAll('appointments', {
-      filter: (item) => (!status || item.status === status) && (!department || item.department === department) && (!date || item.date === date),
-      sort: (a, b) => b.createdAt.localeCompare(a.createdAt),
+      where: {
+        ...(status ? { status } : {}),
+        ...(department ? { department } : {}),
+        ...(date ? { date } : {}),
+      },
+      orderBy: [['createdAt', 'desc']],
       limit: 500,
     });
     res.json({ appointments });
   } catch (error) { next(error); }
 });
 router.get('/:id', async (req, res, next) => {
-  try { const appointment = await dataStore.findOne('appointments', (item) => item._id === req.params.id); if (!appointment) return res.status(404).json({ message: 'Appointment not found.' }); res.json({ appointment }); }
+  try { const appointment = await dataStore.findOneBy('appointments', { _id: req.params.id }); if (!appointment) return res.status(404).json({ message: 'Appointment not found.' }); res.json({ appointment }); }
   catch (error) { next(error); }
 });
 router.patch('/:id/status', async (req, res, next) => {

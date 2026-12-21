@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/dataStore.js';
 
 const departmentData = [
   ['Orthopedics', 'Assessment and care for bones, joints and movement.'],

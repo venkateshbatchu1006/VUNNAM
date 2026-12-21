@@ -1,15 +1,19 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { photoUpload } from '../middleware/photoUpload.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/dataStore.js';
+import { saveDoctorPhoto } from '../storage/doctorPhotoStore.js';
 
 const router = Router();
-router.get('/', async (req, res, next) => { try { const department = req.query.department ? String(req.query.department).slice(0, 80) : ''; res.json({ doctors: await dataStore.findAll('doctors', { filter: (item) => item.isActive && (!department || item.department === department), sort: (a, b) => a.department.localeCompare(b.department) || a.name.localeCompare(b.name) }) }); } catch (error) { next(error); } });
-router.get('/admin/all', requireAdmin, async (_req, res, next) => { try { res.json({ doctors: await dataStore.findAll('doctors', { sort: (a, b) => a.department.localeCompare(b.department) || a.name.localeCompare(b.name) }) }); } catch (error) { next(error); } });
-router.post('/upload', requireAdmin, photoUpload.single('photo'), (req, res) => {
+router.get('/', async (req, res, next) => { try { const department = req.query.department ? String(req.query.department).slice(0, 80) : ''; res.json({ doctors: await dataStore.findAll('doctors', { where: { isActive: true, ...(department ? { department } : {}) }, orderBy: [['department', 'asc'], ['name', 'asc']] }) }); } catch (error) { next(error); } });
+router.get('/admin/all', requireAdmin, async (_req, res, next) => { try { res.json({ doctors: await dataStore.findAll('doctors', { orderBy: [['department', 'asc'], ['name', 'asc']] }) }); } catch (error) { next(error); } });
+router.post('/upload', requireAdmin, photoUpload.single('photo'), async (req, res, next) => {
 	if (!req.file) return res.status(400).json({ message: 'Choose a doctor photo to upload.' });
-	const apiOrigin = process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`;
-	res.status(201).json({ photoUrl: new URL(`/uploads/${req.file.filename}`, apiOrigin).toString() });
+	try {
+		const apiOrigin = `${req.protocol}://${req.get('host')}`;
+		const photoUrl = await saveDoctorPhoto(req.file, { requestOrigin: apiOrigin });
+		res.status(201).json({ photoUrl });
+	} catch (error) { next(error); }
 });
 router.use(requireAdmin);
 router.post('/', async (req, res, next) => {

@@ -7,3 +7,4 @@ backend/data/*.csv
 backend/data/*.tmp
 backend/data/*.xlsx
 *.log
+VUNNAM/

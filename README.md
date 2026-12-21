@@ -1,99 +1,117 @@
 # VUNNAM HOSPITAL – PIDUGURALLA
 
-## Run locally
+## Local development
 
-1. Install dependencies with `npm install` in `backend` and `frontend`.
-2. Set `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in `backend/.env`.
-3. Run `npm run seed` in `backend` once to create the initial admin, departments, and doctor profiles.
-4. Start the API with `npm start` in `backend`.
-5. Start the website with `npm run dev` in `frontend`.
+1. Copy `backend/.env.example` to `backend/.env` and set a private `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
+2. Install backend dependencies and initialize the local admin/directories with `npm install` and `npm run seed` from `backend`.
+3. Start the API with `npm start` from `backend`.
+4. Install frontend dependencies and run `npm run dev` from `frontend`.
 
-The staff dashboard is available at `http://localhost:5173/admin` or from the **Staff login** link in the footer. Sign in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` configured in `backend/.env`; there is no default admin account.
+The staff dashboard is at `http://localhost:5173/admin`. There is no default admin account. Keep `.env` files private and never use example values as production credentials.
 
-To reset forgotten admin credentials, set `ADMIN_EMAIL` and a new `ADMIN_PASSWORD` of at least 12 characters in `backend/.env`, then run `npm run admin:reset-password` from `backend`. The command updates the matching account, or renames the sole active admin if the email changed, and never displays the password.
+Without `DATABASE_URL`, local development uses the Excel workbook at `backend/data/hospital-data.xlsx`; existing CSV files are imported on first workbook initialization and retained. With `DATABASE_URL`, the API uses PostgreSQL. Production startup requires PostgreSQL and will fail rather than silently fall back to ephemeral file storage.
 
-The API stores all records in `backend/data/hospital-data.xlsx`, with separate `Enquiries`, `Appointments`, `Departments`, `Doctors`, and `Admin Accounts` worksheets. On first startup, existing CSV records in `backend/data/` are imported into the workbook; those CSV files remain as backups. Set `DATA_DIRECTORY` in `backend/.env` to choose another local folder.
+The existing patient name, age, gender, phone, email, and patient ID are fields on appointment records. This application has no separate patient-account or general-user API, so the SQL migration keeps those fields on appointments instead of inventing new account tables. Admin accounts remain required by the existing sign-in flow.
 
-This workbook storage is intended for a single-user local setup, not concurrent or production hospital use. Close the workbook before submitting forms or making admin changes, and keep it private: it contains patient contact and appointment details. Make regular backups of the data folder.
+## Free deployment architecture
 
-## Deployment
+- **Frontend:** the existing React/Vite site on Vercel.
+- **API:** the existing Express app on a Render Free Web Service.
+- **Database:** Supabase Free PostgreSQL. Render Free has no durable local disk; do not use its filesystem for application records.
+- **Browser API requests:** Vercel's `/api/*` serverless proxy forwards to the configured Render API origin. This keeps the browser request same-origin and preserves the existing `HttpOnly`, `Secure`, `SameSite=Strict` admin cookie. Do not point the browser directly at a cross-site `*.onrender.com` API.
 
-The root `vercel.json` deploys the React frontend only and rewrites `/admin` to the SPA entry point. It does not deploy the Express API. Configure `VITE_API_URL` in the frontend hosting provider to the deployed API origin; if it is omitted, production requests use the same origin and will only work when the API is served or proxied there. The development fallback to `localhost:4000` is disabled in production.
+Free services can sleep, start slowly, and have usage or storage limits. Render Free services spin down after 15 minutes without traffic and can take about a minute to wake; Supabase Free may pause inactive projects. Free-tier hosting has not been assessed for clinical privacy, availability, backup, or regulatory requirements; use synthetic data until the hospital approves the hosting and data-processing arrangements.
 
-To publish the frontend, import the existing `venkateshbatchu1006/VUNNAM` repository into Vercel, use `main` as the production branch, and name the Vercel project `vunnam-hospital-piduguralla`. The existing root `vercel.json` supplies the frontend install, build, output, `/admin` rewrite, and noindex response header. The repository itself cannot confirm that a Vercel project or GitHub integration has been connected.
+## Supabase setup
 
-The root `render.yaml` is a Render Blueprint for the existing API. It sets the Node runtime, `backend` root, `npm ci`/`npm start`, `/api/health`, one instance, and a persistent disk at `/var/data`. It selects Render's smallest listed paid web plan and the nearest listed region (Singapore); confirm the region meets applicable patient-data residency requirements before deployment. Render disks are not available on free web services, and disk-backed deploys briefly stop the old instance before starting the new one.
+1. Create a Supabase project and keep its database password private.
+2. In **SQL Editor**, run [`backend/migrations/001_initial_schema.sql`](./backend/migrations/001_initial_schema.sql). It creates the `vunnam_private` schema and tables for departments, doctors, appointments, messages, and admins. Row-level security is enabled and the Supabase API roles are not granted table access; the backend connects directly with the PostgreSQL connection string.
+3. In **Storage**, create a public bucket named `doctor-photos`. Doctor profile images are public by design; writes use the server-only service-role key. Do not expose that key to the browser or add it to a `VITE_` variable.
+4. In **Connect**, copy the PostgreSQL **Session pooler** connection string and ensure it uses TLS (`sslmode=require`). Use that value as `DATABASE_URL` in Render. Do not put it in a `VITE_` variable, the frontend, Git, or chat.
+5. Do not run `npm run seed` against a live database: it adds preset departments/doctors as well as an admin. For a new empty database, create the initial admin using the bootstrap procedure below, then enter management-approved directory records through the admin UI.
 
-For a free, non-production demo, create a separate Render Free Web Service from this repository with root directory `backend`, build command `npm ci`, and start command `npm start`. Set `DEMO_MODE=true`, `DATA_DIRECTORY=/tmp/vunnam-hospital-demo-data`, a generated `JWT_SECRET`, the exact `CLIENT_URL`, and synthetic `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` values (at least 16 characters for the password). This creates a demo-only admin account for sign-in. Demo mode rejects all API changes except login and logout; appointment submissions, contact messages, and admin edits remain blocked. The Vercel `/api/*` rewrite currently points to this demo service, which must contain no real patient information. Its filesystem is ephemeral and data can disappear on spin-down, restart, or deploy. Render's free Postgres expires after 30 days, and this application does not use Postgres. Use an approved production database and hosting plan for a durable hospital deployment.
+### Optional existing Excel data migration
 
-The Blueprint generates `JWT_SECRET` through Render and prompts for `CLIENT_URL`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`; no credential values are stored in the repository. After Render assigns the actual service URL, add `PUBLIC_API_URL` in the Render dashboard as that exact HTTPS origin. Do not invent a URL or put credentials in `render.yaml`, `.env.example`, or Git. Use the actual Vercel site origin as `CLIENT_URL` only if that is the selected frontend origin.
-
-The Vercel frontend currently rewrites `/api/*` to the free read-only Render demo. `/api/health` should return `{"status":"ok"}`; `/api/auth/profile` returns 401 when signed out. Keep this rewrite pointed only at the demo until an approved production API is provisioned. The backend validates HTTPS `CLIENT_URL` and requires a 32-character production `JWT_SECRET`.
-
-The workbook is not in the repository: `backend/data/` is Git-ignored. A local scan found populated appointment, enquiry, and admin-account records, so treat the local workbook and CSVs as sensitive. Do not upload that workbook to Render or commit it. The new API's persistent disk starts empty and must only be initialized with data that has been reviewed and authorized for production; the project does not automatically migrate private records.
-
-Excel writes are serialized within one Node process and saved through a temporary workbook followed by an atomic rename. This is not a multi-process lock: keep the API at one instance. A new Render disk must start empty. Do not run `npm run seed` against production; it inserts preset department and doctor profiles as well as an admin. For a future authorized migration, first review and approve the records and target region, stop the source service, create a protected backup outside the repository, encrypt it using an approved encrypted volume/tool before transfer, use an approved encrypted channel, validate the target workbook and record counts without logging records, retain the untouched source and backup for rollback, and verify persistence after a controlled restart. Never delete or overwrite the source workbook as part of this procedure.
-
-Before any authorized storage operation, stop the API and create a backup in a protected, encrypted volume outside the repository. Set `BACKUP_DIRECTORY` to that location and run `npm run data:backup` from `backend`. The script validates and hash-checks the copy but **does not encrypt it**; use an encrypted volume or encrypt the backup separately before transfer. To restore, keep the service stopped and run `npm run data:restore -- "<backup-file>" --confirm-overwrite`; restore validates the workbook and automatically backs up the active copy first. Keep an additional encrypted backup off the service disk; no off-site backup automation is configured by this project.
-
-Set these backend environment variables in the API host, not in Git:
-
-- `NODE_ENV=production`
-- `JWT_SECRET` to a unique random value of at least 32 characters
-- `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 16 characters for first-admin bootstrap)
-- `CLIENT_URL` to the exact public frontend origin
-- `PUBLIC_API_URL` to the public API origin
-- `DATA_DIRECTORY` to the durable disk mount path
-
-### First production admin
-
-The existing `npm run seed` command is not an admin-only operation: it also inserts predefined departments and doctor profiles. Do not use it to create the production admin.
-
-Use the dedicated `npm run admin:bootstrap` command only as the Render service's temporary **Start Command**, not from a second shell process while the API is running. It starts the server in one process, initializes the configured workbook, and—before opening the HTTP listener—creates one superadmin only when the workbook has no admin accounts. It hashes the password with bcrypt and does not create departments or doctors. If an admin already exists, it skips without changing any account.
-
-1. Confirm the new service uses its empty persistent disk at `/var/data`, has `DATA_DIRECTORY=/var/data`, a generated `JWT_SECRET`, and one instance. Do not transfer the local workbook.
-2. Set `ADMIN_EMAIL` and a unique password of 16–200 characters in Render's protected environment settings. Optionally set `ADMIN_NAME`. Never paste credentials into Git or logs.
-3. Change the Render service Start Command to `npm run admin:bootstrap` and deploy. Render's disk-backed deployment stops the prior instance before starting this one, so bootstrap does not race the API writer. The command keeps serving the API after bootstrap.
-4. Confirm the safe startup log says the admin was created. Restore the Start Command to `npm start`, remove `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `ADMIN_NAME` from Render after account creation, and redeploy. The stored password hash remains; regular startup does not need these values.
-
-Do not invoke this command as a one-off/shell process against a live disk-backed service. If any admin account is already present, the command refuses to add another. This procedure has not been run against production.
-
-For staff sign-in, the recommended direct-API layout is an owned frontend hostname and API hostname under the same registrable domain (for example, `www.example.com` and `api.example.com`). Set `CLIENT_URL` to the exact frontend origin, and set both `VITE_API_URL` and `PUBLIC_API_URL` to the actual API origin. The existing cookie remains `HttpOnly`, `SameSite=Strict`, and `Secure` in production. The supplied Vercel `*.vercel.app` and Render `*.onrender.com` hostnames are cross-site and will not support this cookie flow. A same-origin proxy is an alternative: add a Vercel `/api/*` rewrite to the actual API origin, keep `CLIENT_URL` on the public frontend origin, and confirm the proxy forwards request cookies and response `Set-Cookie` headers. The current Vercel configuration does not provide this proxy. Do not weaken cookie attributes or assume an example custom domain is owned or available.
-
-Run the read-only production check from PowerShell after deployment, using the real origins (not placeholders):
+The migration is opt-in and does not run during deployment. First review and authorize the records for transfer, stop writes to the source workbook, and create a protected backup. Apply the SQL migration above, set `DATA_DIRECTORY` to the directory containing the existing workbook and `DATABASE_URL` to the intended Supabase database, then run from `backend`:
 
 ```powershell
-$env:SITE_URL = 'https://www.example.com'
-$env:API_URL = 'https://api.example.com'
-$env:PUBLIC_API_URL = 'https://api.example.com'
-$env:VITE_API_URL = 'https://api.example.com'
-$env:CLIENT_URL = 'https://www.example.com'
-$env:COOKIE_SITE_DOMAIN = 'example.com'
-npm --prefix backend run validate:production
+$env:MIGRATE_EXCEL_TO_POSTGRES = 'true'
+npm run data:migrate-postgres
 ```
 
-The script performs GET requests only. Copy the actual production origins from the Render and Vercel dashboards into these variables before running it. It checks the homepage title, same-origin links, health/departments/doctors JSON, CORS, an allowlist of public directory fields, unauthenticated admin rejection, declared origins, cookie/security source policy, and same-site host compatibility. It does not submit login credentials or create appointments. It cannot verify dashboard values independently; browser console errors still require a separate browser inspection. Never commit `.env` files or real credentials.
+The command requires an empty target and imports all five existing collections in one PostgreSQL transaction. It refuses to overwrite a non-empty target, reports counts only, and leaves the source workbook untouched. It does not import unreviewed local CSVs separately. If migration fails, the transaction is rolled back; inspect the error without sharing database or patient data. Do not run the migration against a production database until the source, target, backup, and transfer are authorized.
 
-After deployment, verify `https://<api-host>/api/health`, `/api/departments`, and `/api/doctors` return HTTP 200 with JSON. The public endpoints return only department and doctor records; appointment, enquiry, and admin routes remain protected by the existing authentication middleware.
+Existing files in `backend/uploads` are not copied by the workbook migration. If any doctor photos there must be retained, back them up and transfer them to the approved `doctor-photos` bucket before relying on their old URLs. New production uploads go directly to Supabase Storage; the service's local disk is used only for development.
 
-### Monitoring and reliability
+## Render setup
 
-- Monitor Render deploy/startup logs, service health, request/error rates, and persistent-disk usage from the dashboard. Application logs contain only error name/code/status, not request bodies, passwords, tokens, or record contents.
-- `/api/health` returns 200 only when the initialized workbook file is readable and writable. This confirms process/storage-path access, **not** that Render mounted a persistent disk; verify the disk mount in Render and perform a controlled restart/persistence test before accepting real data.
-- Alert on failed deploys, repeated restarts, `/api/health` returning 503, rising 4xx/5xx rates, and disk usage approaching capacity. Keep the service at one instance.
-- Confirm Render's available disk snapshots in its dashboard, and maintain a separate encrypted off-service backup. The repository backup script does not schedule, encrypt, or upload backups.
+Use the repository Blueprint in `render.yaml` or create a **Free Web Service** with root directory `backend`, build command `npm ci`, and start command `npm start`. The API listens on Render's `PORT`, binds to `0.0.0.0`, and serves both `/health` and `/api/health`.
+
+Configure these values in Render's protected environment settings:
+
+- `NODE_ENV=production`
+- `DATABASE_URL`: Supabase Session pooler connection string with TLS required
+- `SUPABASE_URL`: the Supabase project HTTPS origin
+- `SUPABASE_SERVICE_ROLE_KEY`: server-only Supabase service-role key, stored only in Render
+- `SUPABASE_STORAGE_BUCKET=doctor-photos`
+- `JWT_SECRET`: unique random value of at least 32 characters
+- `CLIENT_URL=https://vunnam-hospital-piduguralla.vercel.app`
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: set only when creating the first admin; use a unique password of 16–200 characters
+
+The Blueprint marks `DATABASE_URL`, Supabase settings, and admin credentials as dashboard-supplied values; it contains no secrets or persistent disk configuration.
+
+### Initial admin
+
+After applying the SQL migration and setting `DATABASE_URL`, set the initial admin credentials in Render's protected settings, temporarily change the service Start Command to `npm run admin:bootstrap`, and deploy. The server creates one superadmin only if the database has no admins and then continues serving. Confirm the safe startup message, restore Start Command to `npm start`, remove `ADMIN_EMAIL` and `ADMIN_PASSWORD` from Render, and redeploy. If an admin already exists (including one imported from Excel), bootstrap skips it without changing the account.
+
+## Vercel setup
+
+Keep the existing project root and build settings in `vercel.json`: install `npm --prefix frontend ci`, build `npm --prefix frontend run build`, output `frontend/dist`. The existing `/admin` SPA rewrite remains in place. The root `api/[...path].js` function proxies `/api/*` to Render and forwards the admin cookie.
+
+Set these Vercel project environment variables for the Production environment:
+
+- `VITE_API_URL=/api` (a public build-time setting; requests stay same-origin)
+- `API_PROXY_URL`: the exact Render API HTTPS origin, without a path or credentials (server-side only)
+- `VITE_SITE_URL=https://vunnam-hospital-piduguralla.vercel.app`
+
+Do not set `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, or any other server-side credential in Vercel's `VITE_` variables.
+
+After setting them, redeploy the frontend. Set Render's `CLIENT_URL` to the same Vercel origin. The API's credentialed CORS allowlist remains restricted to that exact origin; do not loosen cookie or CORS settings to work around a misconfigured proxy.
+
+## Local checks and deployment verification
+
+```powershell
+Set-Location backend
+npm ci
+npm test
+npm start
+```
+
+In another terminal:
+
+```powershell
+Set-Location frontend
+npm ci
+npm run build
+```
+
+After both services and Supabase are configured, set the actual public origins and run the read-only production check from `backend`:
+
+```powershell
+$env:SITE_URL = 'https://vunnam-hospital-piduguralla.vercel.app'
+$env:API_URL = $env:SITE_URL
+$env:PUBLIC_API_URL = 'https://<actual-render-service>.onrender.com'
+$env:VITE_API_URL = '/api'
+$env:CLIENT_URL = $env:SITE_URL
+npm run validate:production
+```
+
+`PUBLIC_API_URL` here is only for the read-only validator to check Render directly. The validator performs GET requests only. It checks frontend links, Render/database health, the Vercel API proxy, public department/doctor response fields, CORS configuration, and unauthenticated admin rejection. It does not attempt admin login, submit appointments, or exercise destructive CRUD. Appointment submission and successful admin/CRUD flows must be verified manually in a non-production environment with synthetic data; do not submit test records to the live hospital site. A passing build or source test is not proof of a successful live deployment.
+
+Keep the Excel backup/restore scripts for local workbooks only; they do not back up PostgreSQL. Use Supabase's available backup/export options and maintain an approved protected backup before any authorized data migration. Never log patient data, passwords, tokens, or database connection strings.
 
 ## Search visibility
 
-The official production URL is `https://vunnam-hospital-piduguralla.vercel.app/`. The build emits that canonical URL, Open Graph/Twitter URLs, Hospital JSON-LD, `sitemap.xml`, and the matching sitemap directive in `robots.txt`. Set `VITE_SITE_URL` in the Vercel project to `https://vunnam-hospital-piduguralla.vercel.app`; if a stale environment value or Vercel system domain differs, the build warns and keeps the official URL. The sitemap lists the homepage only because the public site is a single page with in-page sections. The staff and not-found pages are `noindex`; robots allows the staff route to be crawled so search engines can see its noindex directive.
+The official site is `https://vunnam-hospital-piduguralla.vercel.app/`. The build emits the canonical URL, Open Graph/Twitter metadata, Hospital JSON-LD, `sitemap.xml`, and the sitemap directive in `robots.txt`. The staff and not-found pages are `noindex`. The sitemap lists the homepage because the public site is a single page with in-page sections.
 
-The header, footer, homepage metadata, and visible content use “VUNNAM HOSPITAL – PIDUGURALLA”. Structured data includes the available locality, state, map coordinates, and configured phone/email; no street address or opening hours are supplied. A comment in `frontend/index.html` marks where to insert the exact Google Search Console verification meta tag after Google provides it. Do not publish a placeholder token.
-
-After deploying the current build to the production domain:
-
-1. Add `https://vunnam-hospital-piduguralla.vercel.app/` as a URL-prefix property in [Google Search Console](https://search.google.com/search-console), or add the domain property if you control its DNS.
-2. Verify ownership with the Search Console HTML tag/file or a DNS TXT record. Keep verification tokens private; do not commit them.
-3. If using the HTML tag method, add Google's exact `google-site-verification` meta tag at the documented location in `frontend/index.html`, deploy, and complete verification.
-4. Open **Sitemaps** and submit `https://vunnam-hospital-piduguralla.vercel.app/sitemap.xml`.
-5. Use **URL inspection** for the homepage and select **Request indexing**.
-6. Recheck URL inspection and the **Pages** and **Sitemaps** reports for crawl/index status. A submitted sitemap or indexing request does not guarantee indexing or ranking.
+To register the site with Google Search Console, verify the production property using its exact HTML tag/file or a DNS TXT record, submit `https://vunnam-hospital-piduguralla.vercel.app/sitemap.xml`, and request homepage indexing. Keep verification tokens private; submission does not guarantee indexing or ranking.

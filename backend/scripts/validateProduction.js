@@ -36,6 +36,20 @@ export function isWithinCookieDomain(hostname, cookieDomain) {
   return host === domain || host.endsWith(`.${domain}`);
 }
 
+export function browserApiOrigin(value, siteUrl) {
+  if (!value) throw new Error('VITE_API_URL is required; use /api for the same-origin Vercel proxy.');
+  let url;
+  try {
+    url = new URL(value, siteUrl);
+  } catch {
+    throw new Error('VITE_API_URL must be an HTTPS API origin or the /api proxy path.');
+  }
+  if (url.protocol !== 'https:' || !['/', '/api'].includes(url.pathname) || url.search || url.hash || url.username || url.password) {
+    throw new Error('VITE_API_URL must be an HTTPS API origin or the /api proxy path.');
+  }
+  return url.origin;
+}
+
 export function validateDirectoryPayload(payload, collectionName) {
   const allowedFields = publicFields[collectionName];
   if (!allowedFields) throw new Error(`Unknown public collection: ${collectionName}.`);
@@ -110,12 +124,16 @@ async function checkSecuritySourcePolicy() {
   check(/sameSite:\s*['"]strict['"]/.test(authSource), 'Auth cookie must remain SameSite=Strict.');
   check(/secure:\s*process\.env\.NODE_ENV\s*===\s*['"]production['"]/.test(authSource), 'Auth cookie is not Secure in production.');
   const serverSource = await readFile(path.join(backendDirectory, 'server.js'), 'utf8');
+  const dataStoreSource = await readFile(path.join(backendDirectory, 'storage', 'dataStore.js'), 'utf8');
   check(/JWT_SECRET\.length\s*<\s*32/.test(serverSource), 'Production JWT secret length guard is missing.');
   check(/clientUrl\.protocol\s*!==\s*['"]https:['"]/.test(serverSource), 'Production HTTPS client-origin guard is missing.');
   check(!/console\.error\(\s*error\s*\)/.test(serverSource), 'Server must not log raw request or startup errors.');
-  check(/access\(dataStore\.filePath,\s*fsConstants\.R_OK\s*\|\s*fsConstants\.W_OK\)/.test(serverSource),
-    'Health check does not verify workbook read/write access.');
-  return 'source policy preserves secure cookies and JWT checks and avoids logging raw server errors';
+  check(/app\.get\(\[['"]\/health['"],\s*['"]\/api\/health['"]\]/.test(serverSource),
+    'Both health-check routes must be registered.');
+  check(/await dataStore\.health\(\)/.test(serverSource), 'Health check does not verify data-store availability.');
+  check(/app\.listen\(port,\s*['"]0\.0\.0\.0['"]\)/.test(serverSource), 'The server must bind to 0.0.0.0.');
+  check(/DATABASE_URL must be configured in production/.test(dataStoreSource), 'Production must require PostgreSQL storage.');
+  return 'source policy preserves secure cookies, PostgreSQL production storage, health checks, and safe logging';
 }
 
 async function checkInternalLinks(siteUrl, html) {
@@ -146,19 +164,21 @@ async function main() {
   const apiUrl = originFrom(process.env.API_URL, 'API_URL');
   const publicApiUrl = originFrom(process.env.PUBLIC_API_URL, 'PUBLIC_API_URL');
   const clientUrl = originFrom(process.env.CLIENT_URL, 'CLIENT_URL');
-  const viteApiUrl = originFrom(process.env.VITE_API_URL, 'VITE_API_URL');
+  const viteApiOrigin = browserApiOrigin(process.env.VITE_API_URL, siteUrl);
   const cookieSiteDomain = process.env.COOKIE_SITE_DOMAIN;
 
   await record('Configured origins', async () => {
     check(clientUrl.origin === siteUrl.origin, 'CLIENT_URL must match the public site origin.');
-    check(viteApiUrl.origin === apiUrl.origin, 'VITE_API_URL must match the browser API origin.');
-    check(publicApiUrl.origin === apiUrl.origin, 'PUBLIC_API_URL must match the browser API origin for direct API hosting.');
-    if (siteUrl.origin !== apiUrl.origin) {
+    check(viteApiOrigin === apiUrl.origin, 'VITE_API_URL must resolve to the browser API origin.');
+    if (apiUrl.origin !== siteUrl.origin) {
+      check(publicApiUrl.origin === apiUrl.origin, 'PUBLIC_API_URL must match the browser API origin when using direct API hosting.');
       check(cookieSiteDomain, 'Set COOKIE_SITE_DOMAIN to the owned registrable domain for cross-origin cookie validation.');
       check(isWithinCookieDomain(siteUrl.hostname, cookieSiteDomain) && isWithinCookieDomain(apiUrl.hostname, cookieSiteDomain),
         'The site and API hosts are not both under COOKIE_SITE_DOMAIN; SameSite=Strict authentication will not work.');
     }
-    return 'HTTPS origins are consistent; direct API cookie host relationship is compatible';
+    return apiUrl.origin === siteUrl.origin
+      ? 'HTTPS origins are consistent; browser API requests use the same-origin proxy'
+      : 'HTTPS origins are consistent; direct API cookie host relationship is compatible';
   });
 
   await record('Authentication and logging policy', checkSecuritySourcePolicy);
@@ -179,6 +199,14 @@ async function main() {
 
   const apiOrigin = apiUrl.origin;
   const corsHeaders = { Origin: clientUrl.origin };
+  await record('Render backend health and database', async () => {
+    const { payload, response } = await fetchJson(`${publicApiUrl.origin}/health`, 'Render health', clientUrl.origin);
+    check(payload.status === 'ok', 'Render health response did not contain status=ok.');
+    check(response.headers.get('access-control-allow-origin') === clientUrl.origin, 'Render health response has an incorrect CORS origin.');
+    check(response.headers.get('access-control-allow-credentials') === 'true', 'Render health response does not allow credentials.');
+    return 'HTTP 200 JSON from the Render service; exact CORS origin and database availability checked';
+  });
+
   await record('API health and CORS', async () => {
     const { payload, response } = await fetchJson(`${apiOrigin}/api/health`, 'API health', clientUrl.origin);
     check(payload.status === 'ok', 'Health response did not contain status=ok.');

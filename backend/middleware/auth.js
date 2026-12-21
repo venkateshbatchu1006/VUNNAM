@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/dataStore.js';
 
 export async function requireAdmin(req, res, next) {
   let payload;
@@ -11,7 +11,7 @@ export async function requireAdmin(req, res, next) {
     return res.status(401).json({ message: 'Invalid or expired authentication.' });
   }
   try {
-    const admin = await dataStore.findOne('admins', (item) => item._id === payload.sub && item.isActive);
+    const admin = await dataStore.findOneBy('admins', { _id: payload.sub, isActive: true });
     if (!admin) return res.status(401).json({ message: 'Admin account is inactive.' });
     req.admin = { id: admin._id, name: admin.name, email: admin.email, role: admin.role, isActive: admin.isActive };
     next();

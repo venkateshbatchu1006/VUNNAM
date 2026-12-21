@@ -11,6 +11,7 @@
     "admin:reset-password": "node scripts/resetAdminPassword.js",
     "data:backup": "node scripts/dataMaintenance.js backup",
     "data:restore": "node scripts/dataMaintenance.js restore",
+    "data:migrate-postgres": "node scripts/migrateExcelToPostgres.js --confirm-empty-target",
     "validate:production": "node scripts/validateProduction.js",
     "test": "node --test"
   },
@@ -25,6 +26,7 @@
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "pg": "^8.16.3"
   }
 }

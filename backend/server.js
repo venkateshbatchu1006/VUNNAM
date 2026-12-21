@@ -4,11 +4,9 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { rateLimit } from 'express-rate-limit';
-import { constants as fsConstants } from 'node:fs';
-import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dataStore } from './storage/excelStore.js';
+import { dataStore } from './storage/dataStore.js';
 import { createDemoReadOnlyMiddleware } from './middleware/demoReadOnly.js';
 import authRoutes from './routes/auth.js';
 import appointmentRoutes from './routes/appointments.js';
@@ -25,11 +23,23 @@ const configuredClientUrl = process.env.CLIENT_URL || (isProduction
   ? 'https://vunnam-hospital-piduguralla.vercel.app'
   : 'http://localhost:5173');
 const clientUrl = new URL(configuredClientUrl);
+if (clientUrl.pathname !== '/' || clientUrl.search || clientUrl.hash || clientUrl.username || clientUrl.password) {
+  throw new Error('CLIENT_URL must be an origin without a path or credentials.');
+}
 if (isProduction && clientUrl.protocol !== 'https:') {
   throw new Error('CLIENT_URL must use HTTPS in production.');
 }
 if (isProduction && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
   throw new Error('JWT_SECRET must be set to at least 32 characters in production.');
+}
+if (isProduction) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required for production photo storage.');
+  }
+  const supabaseUrl = new URL(process.env.SUPABASE_URL);
+  if (supabaseUrl.protocol !== 'https:' || supabaseUrl.pathname !== '/' || supabaseUrl.search || supabaseUrl.hash || supabaseUrl.username || supabaseUrl.password) {
+    throw new Error('SUPABASE_URL must be an HTTPS origin without a path or credentials.');
+  }
 }
 const allowedClientOrigins = new Set([clientUrl.origin]);
 if (process.env.NODE_ENV !== 'production') {
@@ -43,12 +53,12 @@ const uploadDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)
 app.use('/uploads', (_req, res, next) => { res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin'); next(); }, express.static(uploadDirectory, { maxAge: '1d', immutable: true }));
 app.use('/api', rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: true, legacyHeaders: false }));
 app.use('/api', createDemoReadOnlyMiddleware(process.env.DEMO_MODE === 'true'));
-app.get('/api/health', async (_req, res) => {
+app.get(['/health', '/api/health'], async (_req, res) => {
   try {
-    await access(dataStore.filePath, fsConstants.R_OK | fsConstants.W_OK);
+    await dataStore.health();
     res.json({ status: 'ok' });
   } catch {
-    res.status(503).json({ status: 'error', message: 'Persistent data store unavailable.' });
+    res.status(503).json({ status: 'error', message: 'Data store unavailable.' });
   }
 });
 app.use('/api/auth', authRoutes);
@@ -64,15 +74,19 @@ app.use((error, _req, res, _next) => {
     status: Number.isInteger(error.status) ? error.status : 500,
   });
   if (error.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ message: 'Doctor photos must be 2 MB or smaller.' });
+  if (error.code === 'PHOTO_STORAGE_NOT_CONFIGURED') return res.status(503).json({ message: 'Doctor photo storage is not configured.' });
+  if (error.code === 'PHOTO_STORAGE_UPLOAD_FAILED') return res.status(502).json({ message: 'The doctor photo could not be stored.' });
   if (Number.isInteger(error.status) && error.status < 500) {
     return res.status(error.status).json({ message: 'The request could not be processed.' });
   }
-  if (error.code === 11000) return res.status(409).json({ message: 'A record with that value already exists.' });
+  if (error.code === '23505' || error.code === 11000) return res.status(409).json({ message: 'A record with that value already exists.' });
+  if (['22P02', '22007', '23502', '23514'].includes(error.code)) return res.status(400).json({ message: 'Please check the submitted information.' });
   if (error.name === 'ValidationError' || error.name === 'CastError') return res.status(400).json({ message: 'Please check the submitted information.' });
   res.status(500).json({ message: 'The server could not complete the request.' });
 });
 
-const port = Number(process.env.PORT) || 4000;
+const port = Number(process.env.PORT || 4000);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be a valid TCP port.');
 dataStore.initialize().then(async () => {
   const isDemoMode = process.env.DEMO_MODE === 'true';
   if (isDemoMode && process.env.ADMIN_BOOTSTRAP_ON_START === 'true') {

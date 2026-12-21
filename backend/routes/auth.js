@@ -3,7 +3,7 @@ import jwt from 'jsonwebtoken';
 import { rateLimit } from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { requireAdmin } from '../middleware/auth.js';
-import { dataStore } from '../storage/excelStore.js';
+import { dataStore } from '../storage/dataStore.js';
 
 const router = Router();
 const loginLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -14,7 +14,7 @@ router.post('/login', loginLimit, async (req, res, next) => {
     const email = String(req.body.email || '').trim().toLowerCase();
     const password = String(req.body.password || '');
     if (!email || !password || email.length > 120 || password.length > 200) return res.status(400).json({ message: 'Email and password are required.' });
-    const admin = await dataStore.findOne('admins', (item) => item.email === email && item.isActive);
+    const admin = await dataStore.findOneBy('admins', { email, isActive: true });
     if (!admin || !(await bcrypt.compare(password, admin.passwordHash))) return res.status(401).json({ message: 'Invalid email or password.' });
     const token = jwt.sign({ sub: admin._id, role: admin.role }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '1d' });
     res.cookie('vh_token', token, { ...cookieOptions, maxAge: 24 * 60 * 60 * 1000 });

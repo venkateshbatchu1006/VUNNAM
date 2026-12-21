@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { constants as fsConstants, readFileSync } from 'node:fs';
 import { access, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -114,6 +114,10 @@ export class ExcelStore {
     });
   }
 
+  async health() {
+    await access(this.filePath, fsConstants.R_OK | fsConstants.W_OK);
+  }
+
   async readLegacyCsv(table) {
     const schema = this.schemaFor(table);
     let contents;
@@ -206,13 +210,27 @@ export class ExcelStore {
     return XLSX.read(readFileSync(this.filePath), { type: 'buffer', cellDates: true });
   }
 
-  async findAll(table, { filter = () => true, sort, limit } = {}) {
+  async findAll(table, { filter = () => true, sort, limit, where = {}, orderBy = [] } = {}) {
     return this.enqueue(async () => {
       const rows = this.readRows(this.loadWorkbook(), table);
-      const results = rows.filter(filter);
+      const results = rows.filter((row) => Object.entries(where).every(([field, value]) => row[field] === value) && filter(row));
       if (sort) results.sort(sort);
+      else if (orderBy.length) {
+        results.sort((left, right) => {
+          for (const [field, direction] of orderBy) {
+            const result = String(left[field] ?? '').localeCompare(String(right[field] ?? ''));
+            if (result !== 0) return direction.toLowerCase() === 'desc' ? -result : result;
+          }
+          return 0;
+        });
+      }
       return Number.isInteger(limit) ? results.slice(0, limit) : results;
     });
+  }
+
+  async findOneBy(table, where) {
+    const rows = await this.findAll(table, { where, limit: 1 });
+    return rows[0] || null;
   }
 
   async findOne(table, filter) {

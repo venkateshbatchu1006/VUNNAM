@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isWithinCookieDomain, validateDirectoryPayload } from './validateProduction.js';
+import { browserApiOrigin, isWithinCookieDomain, validateDirectoryPayload } from './validateProduction.js';
 
 test('accepts public directory collections without exposing their records', () => {
   assert.equal(validateDirectoryPayload({
@@ -27,4 +27,11 @@ test('matches cookie hosts only within the configured domain boundary', () => {
   assert.equal(isWithinCookieDomain('vunnamhospital.com', 'vunnamhospital.com'), true);
   assert.equal(isWithinCookieDomain('vunnamhospital.com.evil.example', 'vunnamhospital.com'), false);
   assert.equal(isWithinCookieDomain('api.onrender.com', 'vunnamhospital.com'), false);
+});
+
+test('accepts same-origin proxy paths and absolute API origins without accepting arbitrary paths', () => {
+  const siteUrl = new URL('https://vunnam-hospital-piduguralla.vercel.app');
+  assert.equal(browserApiOrigin('/api', siteUrl), siteUrl.origin);
+  assert.equal(browserApiOrigin('https://api.example.invalid', siteUrl), 'https://api.example.invalid');
+  assert.throws(() => browserApiOrigin('https://api.example.invalid/private', siteUrl), /must be an HTTPS API origin/);
 });
